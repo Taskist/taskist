@@ -770,6 +770,9 @@ namespace Taskist.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AvatarVersion")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("Code")
                         .HasColumnType("uniqueidentifier");
 
