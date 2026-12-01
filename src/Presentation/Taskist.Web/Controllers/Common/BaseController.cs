@@ -28,9 +28,9 @@ public class BaseController : Controller
 		return RedirectToAction("AccessDeniedPartial", "Common");
 	}
 
-	protected IActionResult ProjectAccessDenied(string message)
+	protected IActionResult ProjectAccessDenied(string projectName)
 	{
-		return RedirectToAction("ProjectAccessDenied", "Common", new { message });
+		return RedirectToAction("ProjectAccessDenied", "Common", new { project = projectName });
 	}
 
 	protected IActionResult AccessDeniedDataRead()

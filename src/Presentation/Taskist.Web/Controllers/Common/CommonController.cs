@@ -1,5 +1,7 @@
 using Taskist.Core.Common;
 using Taskist.Core.Extensions;
+using System.Text.Encodings.Web;
+using Taskist.Service.Localization;
 using Taskist.Service.Logging;
 using Taskist.Service.Masters;
 using Taskist.Service.Security;
@@ -15,6 +17,7 @@ public class CommonController : BaseController
 	protected readonly ISystemService _systemService;
 	protected readonly IGenericAttributeService _genericAttributeService;
 	protected readonly ILogService _logService;
+	protected readonly ILocalizationService _localizationService;
 
 	#endregion
 
@@ -22,11 +25,13 @@ public class CommonController : BaseController
 
 	public CommonController(ISystemService systemService,
 		IGenericAttributeService genericAttributeService,
-		ILogService logService)
+		ILogService logService,
+		ILocalizationService localizationService)
 	{
 		_systemService = systemService;
 		_genericAttributeService = genericAttributeService;
 		_logService = logService;
+		_localizationService = localizationService;
 	}
 
 	#endregion
@@ -53,8 +58,10 @@ public class CommonController : BaseController
 		return PartialView();
 	}
 
-	public ActionResult ProjectAccessDenied(string message)
+	public async Task<IActionResult> ProjectAccessDenied(string project)
 	{
+		var template = await _localizationService.GetResourceAsync("Error.ProjectAccessDenied");
+		var message = string.Format(template, HtmlEncoder.Default.Encode(project ?? string.Empty));
 		return View(model: message);
 	}
 
