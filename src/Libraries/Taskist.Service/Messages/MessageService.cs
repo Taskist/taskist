@@ -242,6 +242,44 @@ public class MessageService : IMessageService
         return Task.CompletedTask;
     }
 
+    public async Task EmailMentionAsync(Backlog backlog, User recipient, string authorName, string excerpt)
+    {
+        if (backlog == null || recipient == null || string.IsNullOrWhiteSpace(recipient.Email))
+            return;
+
+        var emailTemplate = await _emailTemplateService.GetByNameAsync(EmailTemplateType.Mentioned.ToString());
+        if (emailTemplate == null || !emailTemplate.Active || string.IsNullOrEmpty(emailTemplate.EmailBody))
+            return;
+
+        var emailAccount = await _emailAccounteService.GetByIdAsync(emailTemplate.EmailAccountId);
+        if (emailAccount == null || !emailAccount.Active)
+            return;
+
+        var tokenValues = new Dictionary<string, string>
+        {
+            { "url", WebUtility.HtmlEncode($"{_httpHelper.GetBaseURL()}/backlog/edit/{backlog.Id}") },
+            { "task_id", backlog.Id.ToString() },
+            { "display_name", WebUtility.HtmlEncode(recipient.Name) },
+            { "author", WebUtility.HtmlEncode(authorName) },
+            { "title", WebUtility.HtmlEncode(backlog.Title) },
+            { "project_name", WebUtility.HtmlEncode(backlog.Project?.Name ?? string.Empty) },
+            { "comment", WebUtility.HtmlEncode(excerpt).Replace("\n", "<br/>") }
+        };
+        var subjectValues = new Dictionary<string, string>
+        {
+            { "task_id", backlog.Id.ToString() },
+            { "author", authorName },
+            { "title", backlog.Title }
+        };
+
+        var body = ReplaceTokensRegex(emailTemplate.EmailBody, tokenValues);
+        var subject = ReplaceTokensRegex(emailTemplate.EmailSubject ?? string.Empty, subjectValues);
+        var email = recipient.Email;
+        var name = recipient.Name;
+
+        _backgroundJobClient.Enqueue(() => _emailSenderService.SendEmailAsync(emailAccount, subject, body, email, name));
+    }
+
     #endregion
 
     #region Helpers

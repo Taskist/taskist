@@ -50,6 +50,7 @@ public class BacklogService : IBacklogService
     protected readonly IntegrationSettings _integrationSettings;
     protected readonly IRepository<BacklogWatcher> _backlogWatcherRepository;
     protected readonly IBacklogWatcherService _backlogWatcherService;
+    protected readonly IMentionService _mentionService;
 
     #endregion
 
@@ -76,8 +77,10 @@ public class BacklogService : IBacklogService
         IClosingRequirementService closingRequirementService,
         IntegrationSettings integrationSettings,
         IRepository<BacklogWatcher> backlogWatcherRepository,
-        IBacklogWatcherService backlogWatcherService)
+        IBacklogWatcherService backlogWatcherService,
+        IMentionService mentionService)
     {
+        _mentionService = mentionService;
         _integrationSettings = integrationSettings;
         _backlogWatcherRepository = backlogWatcherRepository;
         _backlogWatcherService = backlogWatcherService;
@@ -1587,15 +1590,25 @@ public class BacklogService : IBacklogService
             await AddToNotification(ChatEvent.Commented, backlog, notifications, $"A new comment was added by {loggedUserName}");
             await _notificationChannelService.TaskUpdatesAsync(notifications);
 
-            var excerpt = HtmlText.ToPlainText(comment, 200);
-            await _backlogWatcherService.NotifyAsync(backlog, new TaskWatchNotice
+            var names = await _mentionService.GetNamesAsync([comment]);
+            var excerpt = HtmlText.ToPlainText(MentionText.ToPlainText(comment, names), 200);
+            if (string.IsNullOrWhiteSpace(excerpt))
+                excerpt = "New comment";
+
+            var mentioned = await _mentionService.ResolveAsync(backlog, comment, loggedUserId);
+
+            var watchNotice = new TaskWatchNotice
             {
                 Type = NotificationType.TaskCommented,
-                Detail = string.IsNullOrWhiteSpace(excerpt) ? "New comment" : excerpt,
+                Detail = excerpt,
                 ActorId = loggedUserId,
                 ActorName = loggedUserName
-            });
+            };
+            watchNotice.Skip.AddRange(mentioned.Select(x => x.Id));
+            await _backlogWatcherService.NotifyAsync(backlog, watchNotice);
             await _backlogWatcherService.AutoWatchAsync(backlogId, loggedUserId, WatchSource.Commented);
+
+            await _mentionService.NotifyAsync(backlog, mentioned, loggedUserId, loggedUserName, excerpt);
         }
     }
 

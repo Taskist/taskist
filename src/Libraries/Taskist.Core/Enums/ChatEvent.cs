@@ -13,5 +13,6 @@ public enum ChatEvent
     MergeRequestClosed = 64,
     CodeReview = 128,
     Conflict = 256,
-    All = TaskAssigned | StatusChanged | TaskUpdated | Commented | MergeRequestOpened | MergeRequestMerged | MergeRequestClosed | CodeReview | Conflict
+    Mentioned = 512,
+    All = TaskAssigned | StatusChanged | TaskUpdated | Commented | MergeRequestOpened | MergeRequestMerged | MergeRequestClosed | CodeReview | Conflict | Mentioned
 }

@@ -9,5 +9,6 @@ public enum EmailTemplateType
     Notification,
     Invite,
     NewTaskNotification,
-    TaskNotification
+    TaskNotification,
+    Mentioned
 }

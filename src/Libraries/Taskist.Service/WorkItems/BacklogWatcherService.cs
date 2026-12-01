@@ -2,14 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Taskist.Core.Common;
 using Taskist.Core.Domain.Settings;
-using Taskist.Core.Domain.Users;
 using Taskist.Core.Domain.WorkItems;
 using Taskist.Core.Dtos.Notification;
 using Taskist.Core.Dtos.WorkItems;
 using Taskist.Core.Enums;
 using Taskist.Data.Repository;
 using Taskist.Service.Messages;
-using Taskist.Service.Users;
 
 namespace Taskist.Service.WorkItems;
 
@@ -18,8 +16,7 @@ public class BacklogWatcherService : IBacklogWatcherService
     #region Fields
 
     protected readonly IRepository<BacklogWatcher> _watcherRepository;
-    protected readonly IRepository<User> _userRepository;
-    protected readonly IUserService _userService;
+    protected readonly ITaskViewerService _taskViewerService;
     protected readonly IUserNotificationService _userNotificationService;
     protected readonly WorkItemSettings _workItemSettings;
     protected readonly ILogger<BacklogWatcherService> _logger;
@@ -29,15 +26,13 @@ public class BacklogWatcherService : IBacklogWatcherService
     #region Ctor
 
     public BacklogWatcherService(IRepository<BacklogWatcher> watcherRepository,
-        IRepository<User> userRepository,
-        IUserService userService,
+        ITaskViewerService taskViewerService,
         IUserNotificationService userNotificationService,
         WorkItemSettings workItemSettings,
         ILogger<BacklogWatcherService> logger)
     {
         _watcherRepository = watcherRepository;
-        _userRepository = userRepository;
-        _userService = userService;
+        _taskViewerService = taskViewerService;
         _userNotificationService = userNotificationService;
         _workItemSettings = workItemSettings;
         _logger = logger;
@@ -60,7 +55,7 @@ public class BacklogWatcherService : IBacklogWatcherService
 
         state.Watching = WatcherRecipients.IsWatching(userId, implicitWatchers, rows);
 
-        var users = await AllowedUsersAsync(backlog, WatcherRecipients.Watchers(implicitWatchers, rows));
+        var users = await _taskViewerService.FilterViewersAsync(backlog, WatcherRecipients.Watchers(implicitWatchers, rows));
         state.Watchers = users
             .Select(x => x.Name)
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
@@ -107,7 +102,7 @@ public class BacklogWatcherService : IBacklogWatcherService
             if (ids.Count == 0)
                 return;
 
-            var users = await AllowedUsersAsync(backlog, ids);
+            var users = await _taskViewerService.FilterViewersAsync(backlog, ids);
             if (users.Count == 0)
                 return;
 
@@ -164,29 +159,6 @@ public class BacklogWatcherService : IBacklogWatcherService
         row.Watching = watching;
         row.Source = (int)source;
         await _watcherRepository.UpdateAsync(row);
-    }
-
-    private async Task<List<User>> AllowedUsersAsync(Backlog backlog, IReadOnlyList<int> ids)
-    {
-        if (ids.Count == 0)
-            return [];
-
-        var users = await _userRepository.Table
-            .Where(x => ids.Contains(x.Id) && !x.Deleted && !x.Locked)
-            .ToListAsync();
-
-        var allowed = new List<User>();
-        foreach (var user in users)
-        {
-            var mapping = await _userService.GetProjectMapping(user.Id, backlog.ProjectId);
-            if (mapping == null)
-                continue;
-
-            if (mapping.CanViewOthersTask || backlog.AssigneeId == user.Id || backlog.TesterId == user.Id)
-                allowed.Add(user);
-        }
-
-        return allowed;
     }
 
     #endregion
