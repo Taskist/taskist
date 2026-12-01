@@ -10,6 +10,16 @@ Each release lists **Upgrade notes** when an install needs action beyond the ste
 
 - **Watch tasks** (Configuration → Work items → *Task watchers*, off by default): a Watch / Watching button with the watcher count and list in the task header, and a **Watching** filter (bell menu → *Tasks I'm watching*). The creator, developer and tester watch a task automatically, as does anyone who comments on it; anyone can unwatch, and that choice sticks. Watchers get an in-app notification when the status, developer/tester or comments change, including changes from Git merge requests, bulk updates and issue sync, but never for their own changes. Members who can no longer see the task stop receiving them. *E-mail watchers* also sends them by e-mail. ([#15](https://github.com/Taskist/taskist/issues/15))
 
+### Security
+
+- Backlog actions now check that you can see or edit the task, like the task page already did:
+  - **Bulk update** requires the Backlog permission and changes only the tasks you can edit; others are skipped and counted in the result message.
+  - **Creating a task** requires reporting rights in the chosen project.
+  - **Comments, history and the attachment list** are only shown, and **comments** only accepted, for tasks you can see.
+  - **The parent-task search, the release export and the branch search** leave out tasks you can't see.
+
+  Previously any signed-in user with the Backlog permission could read or change tasks in projects they don't belong to by calling these actions directly.
+
 ### Upgrade notes
 
 - New additive migration `AddBacklogWatcher` (table `BacklogWatcher`), applied automatically by Docker; manual installs run `dotnet ef database update` or the regenerated `sql-scripts/01_schema.sql`. Re-run `sql-scripts/03_locale.sql` for the new labels.
