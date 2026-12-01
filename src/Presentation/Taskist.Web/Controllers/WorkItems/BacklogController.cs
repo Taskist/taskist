@@ -70,6 +70,7 @@ public class BacklogController : BaseController
     protected readonly IClosingRequirementService _closingRequirementService;
     protected readonly IUploadTokenService _uploadTokenService;
     protected readonly IBacklogWatcherService _backlogWatcherService;
+    protected readonly IMentionService _mentionService;
 
     private const int BulkMoveLimit = 100;
 
@@ -110,10 +111,12 @@ public class BacklogController : BaseController
             IClosingRequirementService closingRequirementService,
             IMergeRequestReviewService mergeRequestReviewService,
             IUploadTokenService uploadTokenService,
-            IBacklogWatcherService backlogWatcherService)
+            IBacklogWatcherService backlogWatcherService,
+            IMentionService mentionService)
     {
         _uploadTokenService = uploadTokenService;
         _backlogWatcherService = backlogWatcherService;
+        _mentionService = mentionService;
         _closingRequirementService = closingRequirementService;
         _mergeRequestReviewService = mergeRequestReviewService;
         _backlogItemService = backlogItemService;
@@ -762,21 +765,42 @@ public class BacklogController : BaseController
             return AccessDeniedPartial();
 
         var data = await _backlogItemService.GetAllCommentsAsync(id);
+        var names = await _mentionService.GetNamesAsync(data.Where(s => !s.SystemComment).Select(s => s.Comment));
         var model = new BacklogCommentModel()
         {
             BackLogId = id,
             CanPostToIssue = await _issueSyncService.HasActiveLinkAsync(id),
+            MentionUrl = Url.Action("MentionCandidates", new { id }),
             Comments = data.Select(s => new BacklogCommentGridModel
             {
                 CommentById = s.CreatedById,
                 CommentBy = s.CreatedBy.Name,
                 CommentOn = s.CreatedOn,
                 Comment = s.Comment,
+                CommentHtml = s.SystemComment ? null : MentionText.ToHtml(s.Comment, names),
                 SystemComment = s.SystemComment
             }).ToList()
         };
 
         return PartialView(model);
+    }
+
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<IActionResult> MentionCandidates(int id, string? q)
+    {
+        if (!await _backlogItemService.CanViewTaskAsync(id))
+            return Json(Array.Empty<object>());
+
+        var task = await _backlogItemService.GetByIdAsync(id);
+        var users = await _mentionService.GetCandidatesAsync(task, UserId, q);
+
+        return Json(users.Select(u => new
+        {
+            id = u.Id,
+            name = u.Name,
+            token = MentionText.Token(u.Id),
+            photo = Url.Action("Photo", "Profile", new { userId = u.Id })
+        }));
     }
 
     [HttpPost]
@@ -795,12 +819,14 @@ public class BacklogController : BaseController
         if (postToIssue)
             await _gitJobScheduler.EnqueueIssuePushAsync(id);
 
+        var names = await _mentionService.GetNamesAsync([comment]);
         return Json(new
         {
             success = true,
             commentbyid = UserId,
             commentby = UserName,
-            commenton = DateTime.Now.ToString("dd-MM-yyyy hh:mm")
+            commenton = DateTime.Now.ToString("dd-MM-yyyy hh:mm"),
+            html = MentionText.ToHtml(comment, names)
         });
     }
 

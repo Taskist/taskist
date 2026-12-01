@@ -52,6 +52,7 @@ public class IssueSyncService : IIssueSyncService
     private readonly IClosingRequirementService _closingRequirementService;
     private readonly ITaskCodeService _taskCodeService;
     private readonly IBacklogWatcherService _backlogWatcherService;
+    private readonly IMentionService _mentionService;
     private readonly ILogger<IssueSyncService> _logger;
 
     #endregion
@@ -76,8 +77,10 @@ public class IssueSyncService : IIssueSyncService
         IClosingRequirementService closingRequirementService,
         ITaskCodeService taskCodeService,
         IBacklogWatcherService backlogWatcherService,
+        IMentionService mentionService,
         ILogger<IssueSyncService> logger)
     {
+        _mentionService = mentionService;
         _backlogWatcherService = backlogWatcherService;
         _linkRepository = linkRepository;
         _commentLinkRepository = commentLinkRepository;
@@ -905,7 +908,9 @@ public class IssueSyncService : IIssueSyncService
     private async Task<string> OutboundCommentBodyAsync(BacklogComment comment)
     {
         var author = comment.CreatedBy ?? await _userRepository.GetByIdAsync(comment.CreatedById);
-        return $"**{author?.Name ?? "A Taskist user"}** {OutboundMarker}\n\n{comment.Comment?.Trim()}";
+        var names = await _mentionService.GetNamesAsync([comment.Comment]);
+        var text = MentionText.ToPlainText(comment.Comment, names).Trim();
+        return $"**{author?.Name ?? "A Taskist user"}** {OutboundMarker}\n\n{text}";
     }
 
     private static string InboundCommentHtml(GitRepositoryContext repository, GitIssueCommentDto comment)

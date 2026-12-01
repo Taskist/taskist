@@ -1,6 +1,7 @@
 @model BacklogCommentModel
 
-<div class="comments-root" data-task-id="@Model.BackLogId" data-create-url="@Url.Action("CommentCreate")" data-photo-url="@Url.Action("Photo", "Profile")">
+<div class="comments-root" data-task-id="@Model.BackLogId" data-create-url="@Url.Action("CommentCreate")" data-photo-url="@Url.Action("Photo", "Profile")"
+     data-mention-url="@Model.MentionUrl" data-mention-empty="@Localize("Backlog.Mention.NoMatch").Text">
     <div class="comments-container" id="comments">
         <div id="comments-empty" class="comments-empty @(Model.Comments.Any() ? "d-none" : "")">
             <i class="far fa-comments"></i>
@@ -17,7 +18,7 @@
                             <span class="comment-author">@comment.CommentBy</span>
                             <span class="comment-time" data-time="@DateTime.SpecifyKind(comment.CommentOn, DateTimeKind.Utc).ToString("o")"></span>
                         </div>
-                        <div class="comment-text">@if (comment.SystemComment) { @Html.Raw(comment.Comment) } else { @comment.Comment }</div>
+                        <div class="comment-text">@if (comment.SystemComment) { @Html.Raw(comment.Comment) } else { @Html.Raw(comment.CommentHtml) }</div>
                     </div>
                 </div>
             }
@@ -28,7 +29,7 @@
             <textarea id="tbComment" class="form-control comment-input" rows="1" placeholder="Write a comment..." autocomplete="off"></textarea>
             <button type="button" class="btn btn-primary comment-send" id="btnAddComment" title="Send" aria-label="Send comment" disabled><i class="far fa-paper-plane"></i></button>
         </div>
-        <small class="comment-hint text-muted">Enter to send &middot; Shift+Enter for a new line</small>
+        <small class="comment-hint text-muted">Enter to send &middot; Shift+Enter for a new line &middot; @Localize("Backlog.Mention.Hint").Text</small>
         @if (Model.CanPostToIssue)
         {
             <div class="form-check form-check-inline small mt-1">

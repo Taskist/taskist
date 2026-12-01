@@ -311,6 +311,13 @@ SELECT t.[Name], t.[EmailSubject], t.[EmailBody], @emailAccountId, 1
 FROM @emailTemplates AS t
 WHERE NOT EXISTS (SELECT 1 FROM [EmailTemplate] AS e WHERE e.[Name] = t.[Name]);
 
+/* Mention e-mails are optional: the template is created inactive. Activate it under Integrations -> Email Template. */
+INSERT INTO [EmailTemplate] ([Name], [EmailSubject], [EmailBody], [EmailAccountId], [Active])
+SELECT 'Mentioned', '{author} mentioned you on #{task_id} {title}',
+       '<p>Hello {display_name},</p><p><strong>{author}</strong> mentioned you on a task:</p><p style="font-size:16px;"><strong>#{task_id} - {title}</strong></p><p style="color:#5b6b7b;">Project: {project_name}</p><blockquote style="margin:12px 0;padding:8px 12px;border-left:3px solid #1cc7c9;color:#33455c;">{comment}</blockquote><p><a href="{url}" style="' + @btn + '">View task</a></p>',
+       @emailAccountId, 0
+WHERE NOT EXISTS (SELECT 1 FROM [EmailTemplate] AS e WHERE e.[Name] = 'Mentioned');
+
 /* ---------------------------------------------------------------------------------------------------------
     Administrator account
     Created only while the [User] table is empty, so re-running never restores it after it was renamed,
