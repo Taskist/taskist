@@ -48,6 +48,8 @@ public class BacklogService : IBacklogService
     protected readonly WorkItemSettings _workItemSettings;
     protected readonly IClosingRequirementService _closingRequirementService;
     protected readonly IntegrationSettings _integrationSettings;
+    protected readonly IRepository<BacklogWatcher> _backlogWatcherRepository;
+    protected readonly IBacklogWatcherService _backlogWatcherService;
 
     #endregion
 
@@ -72,9 +74,13 @@ public class BacklogService : IBacklogService
         IWorkContext workContext,
         WorkItemSettings workItemSettings,
         IClosingRequirementService closingRequirementService,
-        IntegrationSettings integrationSettings)
+        IntegrationSettings integrationSettings,
+        IRepository<BacklogWatcher> backlogWatcherRepository,
+        IBacklogWatcherService backlogWatcherService)
     {
         _integrationSettings = integrationSettings;
+        _backlogWatcherRepository = backlogWatcherRepository;
+        _backlogWatcherService = backlogWatcherService;
         _closingRequirementService = closingRequirementService;
         _backlogRepository = backlogRepository;
         _backlogDocumentRepository = backlogDocumentRepository;
@@ -153,6 +159,8 @@ public class BacklogService : IBacklogService
                 var overdueBefore = DateOnly.FromDateTime(DateTime.Today);
                 query = query.Where(x => x.AssigneeId == assigneeId && x.DueDate != null && x.DueDate < overdueBefore);
             }
+            else if (filterMode == 7)
+                query = ApplyWatchingFilter(query, assigneeId);
 
             if (project != null && project.Length > 0)
                 query = query.Where(x => project.Contains(x.ProjectId));
@@ -497,6 +505,9 @@ public class BacklogService : IBacklogService
             var testerChanged = false;
             var statusValue = 0;
             var statusOldNew = string.Empty;
+            var previousAssigneeId = entity.AssigneeId;
+            var previousTesterId = entity.TesterId;
+            var watchLines = new List<string>();
 
             foreach (var change in changes)
             {
@@ -537,6 +548,9 @@ public class BacklogService : IBacklogService
                     assigneeChanged = true;
                 if (property == nameof(Backlog.TesterId))
                     testerChanged = true;
+
+                if (IsWatchedField(property))
+                    watchLines.Add(WatchLine(property, oldValue, newValue));
             }
 
             entity.ModifiedById = loggedUser.Id;
@@ -575,6 +589,9 @@ public class BacklogService : IBacklogService
 
             if (notifications.Count > 0)
                 await _notificationChannelService.TaskUpdatesAsync(notifications);
+
+            if (watchLines.Count > 0)
+                await NotifyWatchersOfChangesAsync(entity, watchLines, statusChanged, loggedUser, previousAssigneeId, previousTesterId);
 
             return "Saved";
         }
@@ -831,6 +848,8 @@ public class BacklogService : IBacklogService
                 cleanedPropertyName = nameof(Backlog.ParentId);
 
             var oldValue = CommonHelper.GetPropertyValue(entity, cleanedPropertyName);
+            var previousAssigneeId = entity.AssigneeId;
+            var previousTesterId = entity.TesterId;
 
             var updatedEntity = UpdateEntityProperty(entity, property, value);
 
@@ -884,6 +903,10 @@ public class BacklogService : IBacklogService
 
                 await _notificationChannelService.TaskAssignedAsync(newEntity, true);
             }
+
+            if (IsWatchedField(property))
+                await NotifyWatchersOfChangesAsync(entity, [WatchLine(property, oldValue, newValue)],
+                    property == nameof(Backlog.StatusId), loggedUser, previousAssigneeId, previousTesterId);
         }
         catch (Exception ex)
         {
@@ -913,9 +936,15 @@ public class BacklogService : IBacklogService
         var comments = new List<BacklogComment>();
         var backlogStatus = new List<BacklogStatusLog>();
         var notifications = new List<ChatTaskUpdateDto>();
+        var watchUpdates = new List<(Backlog Task, List<string> Lines, bool StatusChanged, int? PreviousAssigneeId, int? PreviousTesterId)>();
 
         foreach (var task in tasks)
         {
+            var watchLines = new List<string>();
+            var watchStatusChanged = false;
+            var previousAssigneeId = task.AssigneeId;
+            var previousTesterId = task.TesterId;
+
             if (assigneeId != null && assigneeId > 0 && task.AssigneeId != assigneeId)
             {
                 var oldValue = task.AssigneeId != null ? task.Assignee.Name : "N/A";
@@ -933,6 +962,7 @@ public class BacklogService : IBacklogService
 
                 task.AssigneeId = assigneeId.ToInt();
                 updateAvaliable = true;
+                watchLines.Add(comment);
 
                 await AddToNotification(ChatEvent.TaskUpdated, task, notifications, comment);
             }
@@ -952,6 +982,7 @@ public class BacklogService : IBacklogService
 
                 task.AssigneeId = null;
                 updateAvaliable = true;
+                watchLines.Add(comment);
 
                 await AddToNotification(ChatEvent.TaskUpdated, task, notifications, comment);
             }
@@ -971,6 +1002,7 @@ public class BacklogService : IBacklogService
 
                 task.TesterId = null;
                 updateAvaliable = true;
+                watchLines.Add(comment);
 
                 await AddToNotification(ChatEvent.TaskUpdated, task, notifications, comment);
             }
@@ -992,6 +1024,7 @@ public class BacklogService : IBacklogService
 
                 task.TesterId = testerId.ToInt();
                 updateAvaliable = true;
+                watchLines.Add(comment);
 
                 await AddToNotification(ChatEvent.TaskUpdated, task, notifications, comment);
             }
@@ -1193,10 +1226,15 @@ public class BacklogService : IBacklogService
 
                     task.StatusId = statusId.ToInt();
                     updateAvaliable = true;
+                    watchLines.Add(comment);
+                    watchStatusChanged = true;
 
                     await AddToNotification(ChatEvent.StatusChanged, task, notifications, comment);
                 }
             }
+
+            if (watchLines.Count > 0)
+                watchUpdates.Add((task, watchLines, watchStatusChanged, previousAssigneeId, previousTesterId));
         }
 
         if (updateAvaliable)
@@ -1207,6 +1245,10 @@ public class BacklogService : IBacklogService
                 await _notificationChannelService.TaskUpdatesAsync(notifications);
 
             await _backlogStatusLogRepository.InsertAsync(backlogStatus);
+
+            foreach (var update in watchUpdates)
+                await NotifyWatchersOfChangesAsync(update.Task, update.Lines, update.StatusChanged, loggedUser,
+                    update.PreviousAssigneeId, update.PreviousTesterId);
         }
     }
 
@@ -1229,6 +1271,7 @@ public class BacklogService : IBacklogService
             {
                 var backlogStatus = new List<BacklogStatusLog>();
                 var comments = new List<BacklogComment>();
+                var watchUpdates = new List<(Backlog Task, string Detail)>();
 
                 var backlogItems = (await _backlogRepository.GetByIdsAsync(taskIds.Distinct().ToList()))
                     .Where(x => !x.Deleted && x.StatusId != status.Id)
@@ -1280,6 +1323,7 @@ public class BacklogService : IBacklogService
                     });
 
                     item.StatusId = status.Id;
+                    watchUpdates.Add((item, $"Status: {oldValue} → {status.Name} via {mergeRequestLabel} {mergeState}"));
                 }
 
                 await _backlogRepository.UpdateAsync(backlogItems);
@@ -1289,6 +1333,8 @@ public class BacklogService : IBacklogService
 
                 if (backlogStatus.Any())
                     await _backlogStatusLogRepository.InsertAsync(backlogStatus);
+
+                await NotifyWatchersOfGitStatusAsync(watchUpdates, actor, actorUserName);
             }
         }
     }
@@ -1314,6 +1360,7 @@ public class BacklogService : IBacklogService
 
         var comments = new List<BacklogComment>();
         var logs = new List<BacklogStatusLog>();
+        var watchUpdates = new List<(Backlog Task, string Detail)>();
         var moved = 0;
 
         foreach (var item in items)
@@ -1358,6 +1405,7 @@ public class BacklogService : IBacklogService
             });
 
             item.StatusId = status.Id;
+            watchUpdates.Add((item, $"Status: {oldValue} → {status.Name} via {mergeRequestLabel} opened"));
             moved++;
         }
 
@@ -1366,6 +1414,8 @@ public class BacklogService : IBacklogService
             await _backlogCommentRepository.InsertAsync(comments);
         if (logs.Count > 0)
             await _backlogStatusLogRepository.InsertAsync(logs);
+
+        await NotifyWatchersOfGitStatusAsync(watchUpdates, actor, actorGitUserName);
 
         return moved;
     }
@@ -1536,6 +1586,16 @@ public class BacklogService : IBacklogService
             var notifications = new List<ChatTaskUpdateDto>();
             await AddToNotification(ChatEvent.Commented, backlog, notifications, $"A new comment was added by {loggedUserName}");
             await _notificationChannelService.TaskUpdatesAsync(notifications);
+
+            var excerpt = HtmlText.ToPlainText(comment, 200);
+            await _backlogWatcherService.NotifyAsync(backlog, new TaskWatchNotice
+            {
+                Type = NotificationType.TaskCommented,
+                Detail = string.IsNullOrWhiteSpace(excerpt) ? "New comment" : excerpt,
+                ActorId = loggedUserId,
+                ActorName = loggedUserName
+            });
+            await _backlogWatcherService.AutoWatchAsync(backlogId, loggedUserId, WatchSource.Commented);
         }
     }
 
@@ -1864,6 +1924,62 @@ public class BacklogService : IBacklogService
         return null;
     }
 
+    private static bool IsWatchedField(string property)
+    {
+        return property == nameof(Backlog.StatusId)
+            || property == nameof(Backlog.AssigneeId)
+            || property == nameof(Backlog.TesterId);
+    }
+
+    private static string WatchLine(string property, object? oldValue, object? newValue)
+    {
+        static string Show(object? value) => string.IsNullOrWhiteSpace(value?.ToString()) ? "—" : value!.ToString()!;
+
+        return $"{CommonHelper.Beautify(property)}: {Show(oldValue)} → {Show(newValue)}";
+    }
+
+    private async Task NotifyWatchersOfChangesAsync(Backlog entity, IList<string> lines, bool statusChanged, User actor,
+        int? previousAssigneeId, int? previousTesterId)
+    {
+        var notice = new TaskWatchNotice
+        {
+            Type = statusChanged ? NotificationType.TaskStatusChanged : NotificationType.TaskAssignmentChanged,
+            Detail = string.Join("; ", lines),
+            ActorId = actor?.Id,
+            ActorName = actor?.Name
+        };
+
+        AddReassignment(notice, previousAssigneeId, entity.AssigneeId);
+        AddReassignment(notice, previousTesterId, entity.TesterId);
+
+        await _backlogWatcherService.NotifyAsync(entity, notice);
+    }
+
+    private async Task NotifyWatchersOfGitStatusAsync(IList<(Backlog Task, string Detail)> updates, User? actor, string? actorGitUserName)
+    {
+        var actorName = actor?.Name ?? (string.IsNullOrWhiteSpace(actorGitUserName) ? null : "@" + actorGitUserName);
+
+        foreach (var update in updates)
+            await _backlogWatcherService.NotifyAsync(update.Task, new TaskWatchNotice
+            {
+                Type = NotificationType.TaskStatusChanged,
+                Detail = update.Detail,
+                ActorId = actor?.Id,
+                ActorName = actorName
+            });
+    }
+
+    private static void AddReassignment(TaskWatchNotice notice, int? previousId, int? currentId)
+    {
+        if (previousId == currentId)
+            return;
+
+        if (previousId > 0)
+            notice.AlsoNotify.Add(previousId.Value);
+        if (currentId > 0)
+            notice.Skip.Add(currentId.Value);
+    }
+
     private static BacklogComment BuildChangeComment(int taskId, int userId, string property, object? oldValue, object? newValue)
     {
         var label = CommonHelper.Beautify(property);
@@ -1952,6 +2068,19 @@ public class BacklogService : IBacklogService
         var mapping = await _userService.GetProjectMapping(loggedUser.Id, entity.ProjectId);
 
         return mapping != null && mapping.CanDeleteTask;
+    }
+
+    private IQueryable<Backlog> ApplyWatchingFilter(IQueryable<Backlog> query, int userId)
+    {
+        var watched = _backlogWatcherRepository.Table
+            .Where(w => w.UserId == userId && w.Watching)
+            .Select(w => w.BacklogId);
+        var optedOut = _backlogWatcherRepository.Table
+            .Where(w => w.UserId == userId && !w.Watching)
+            .Select(w => w.BacklogId);
+
+        return query.Where(x => watched.Contains(x.Id)
+            || ((x.CreatedById == userId || x.AssigneeId == userId || x.TesterId == userId) && !optedOut.Contains(x.Id)));
     }
 
     private static IQueryable<Backlog> ApplyBacklogSort(IQueryable<Backlog> query, string sortColumn, string sortDirection)

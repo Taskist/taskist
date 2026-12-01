@@ -197,7 +197,7 @@ public class UserNotificationService : IUserNotificationService
 
         try
         {
-            return _httpHelper.GetBaseURL().TrimEnd('/') + "/" + url.TrimStart('/');
+            return _httpHelper.GetBaseURL().TrimEnd('/') + "/" + url.TrimStart('~').TrimStart('/');
         }
         catch (Exception)
         {

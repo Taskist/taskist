@@ -120,6 +120,20 @@
                             <label class="col-sm-4 col-lg-3 col-form-label">Full release increments</label>
                             <div class="col-sm-8 col-lg-3"><select asp-for="WorkItem.ReleaseFullIncrement" asp-items="Html.GetEnumSelectList<ReleaseVersionPart>()" class="form-select"></select></div>
                         </div>
+                        <div class="row mb-3">
+                            <label class="col-sm-4 col-lg-3 col-form-label" for="WorkItem_TaskWatchersEnabled">Task watchers</label>
+                            <div class="col-sm-8 col-lg-7">
+                                <div class="form-check form-switch mb-0 mt-2"><input class="form-check-input" type="checkbox" role="switch" id="WorkItem_TaskWatchersEnabled" name="WorkItem.TaskWatchersEnabled" value="true" aria-describedby="taskWatchersHint" checked="@(Model.WorkItem.TaskWatchersEnabled == true)"></div>
+                                <div class="form-text" id="taskWatchersHint">Shows a Watch button on tasks and a Watching filter. Watchers (the creator, developer and tester, anyone who comments, and anyone who clicks Watch) get an in-app notification when the status, assignment or comments change. Off by default.</div>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <label class="col-sm-4 col-lg-3 col-form-label" for="WorkItem_TaskWatcherEmail">E-mail watchers</label>
+                            <div class="col-sm-8 col-lg-7">
+                                <div class="form-check form-switch mb-0 mt-2"><input class="form-check-input" type="checkbox" role="switch" id="WorkItem_TaskWatcherEmail" name="WorkItem.TaskWatcherEmail" value="true" aria-describedby="taskWatcherEmailHint" checked="@(Model.WorkItem.TaskWatcherEmail == true)"></div>
+                                <div class="form-text" id="taskWatcherEmailHint">Also send each watcher notification by e-mail. Needs task watchers turned on and an active e-mail account.</div>
+                            </div>
+                        </div>
                         <div class="text-end mt-3"><button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@Localize("Button.Save")</button></div>
                     </form>
                 </div>

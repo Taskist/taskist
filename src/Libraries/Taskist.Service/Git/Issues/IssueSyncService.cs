@@ -3,11 +3,13 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Taskist.Core.Common;
 using Taskist.Core.Domain.Git;
 using Taskist.Core.Domain.Masters;
 using Taskist.Core.Domain.Users;
 using Taskist.Core.Domain.WorkItems;
 using Taskist.Core.Dtos.Git;
+using Taskist.Core.Dtos.WorkItems;
 using Taskist.Core.Enums;
 using Taskist.Data.Repository;
 using Taskist.Service.Masters;
@@ -49,6 +51,7 @@ public class IssueSyncService : IIssueSyncService
     private readonly ISeverityService _severityService;
     private readonly IClosingRequirementService _closingRequirementService;
     private readonly ITaskCodeService _taskCodeService;
+    private readonly IBacklogWatcherService _backlogWatcherService;
     private readonly ILogger<IssueSyncService> _logger;
 
     #endregion
@@ -72,8 +75,10 @@ public class IssueSyncService : IIssueSyncService
         ISeverityService severityService,
         IClosingRequirementService closingRequirementService,
         ITaskCodeService taskCodeService,
+        IBacklogWatcherService backlogWatcherService,
         ILogger<IssueSyncService> logger)
     {
+        _backlogWatcherService = backlogWatcherService;
         _linkRepository = linkRepository;
         _commentLinkRepository = commentLinkRepository;
         _backlogRepository = backlogRepository;
@@ -420,6 +425,7 @@ public class IssueSyncService : IIssueSyncService
         var actorId = SyncUserId(repository, task);
         var changed = false;
         var providerName = repository.Capabilities.Name;
+        TaskWatchNotice? reassignment = null;
 
         if (fields.Contains(TitleField) && !string.IsNullOrWhiteSpace(remote.Title))
         {
@@ -444,9 +450,20 @@ public class IssueSyncService : IIssueSyncService
             var assignee = await MapUserAsync(repository, remote.Assignees.FirstOrDefault());
             if (assignee != null && assignee.Id != task.AssigneeId)
             {
-                await AddChangeCommentAsync(task.Id, actorId, "Assignee", task.Assignee?.Name, assignee.Name, providerName);
+                var previousAssigneeId = task.AssigneeId;
+                var previousAssigneeName = task.Assignee?.Name;
+                await AddChangeCommentAsync(task.Id, actorId, "Assignee", previousAssigneeName, assignee.Name, providerName);
                 task.AssigneeId = assignee.Id;
                 changed = true;
+
+                reassignment = new TaskWatchNotice
+                {
+                    Type = NotificationType.TaskAssignmentChanged,
+                    Detail = $"Assignee: {previousAssigneeName ?? "—"} → {assignee.Name} via {providerName} issue #{remote.Number}",
+                    ActorName = providerName
+                };
+                if (previousAssigneeId > 0)
+                    reassignment.AlsoNotify.Add(previousAssigneeId.Value);
             }
         }
 
@@ -455,6 +472,9 @@ public class IssueSyncService : IIssueSyncService
             task.ModifiedOn = DateTime.Now;
             await _backlogRepository.UpdateAsync(task);
         }
+
+        if (reassignment != null)
+            await _backlogWatcherService.NotifyAsync(task, reassignment);
 
         if (fields.Contains(LabelsField))
             await ApplyLabelsAsync(task, repository.Repository, remote);
@@ -531,7 +551,15 @@ public class IssueSyncService : IIssueSyncService
             CreatedById = actorId,
             CreatedOn = DateTime.Now
         });
-        await AddSystemCommentAsync(task.Id, actorId, $"Status: {oldName} → {status.Name} via {providerName} issue #{remote.Number} {(remote.Closed ? "closed" : "reopened")}");
+        var statusLine = $"Status: {oldName} → {status.Name} via {providerName} issue #{remote.Number} {(remote.Closed ? "closed" : "reopened")}";
+        await AddSystemCommentAsync(task.Id, actorId, statusLine);
+
+        await _backlogWatcherService.NotifyAsync(task, new TaskWatchNotice
+        {
+            Type = NotificationType.TaskStatusChanged,
+            Detail = statusLine,
+            ActorName = providerName
+        });
     }
 
     #endregion
@@ -794,6 +822,15 @@ public class IssueSyncService : IIssueSyncService
 
         task.CommentCount = (task.CommentCount ?? 0) + 1;
         await _backlogRepository.UpdateAsync(task);
+
+        var excerpt = HtmlText.ToPlainText(backlogComment.Comment, 200);
+        await _backlogWatcherService.NotifyAsync(task, new TaskWatchNotice
+        {
+            Type = NotificationType.TaskCommented,
+            Detail = string.IsNullOrWhiteSpace(excerpt) ? "New comment" : excerpt,
+            ActorId = author?.Id,
+            ActorName = author?.Name ?? $"{comment.Author?.DisplayName} on {repository.Capabilities.Name}"
+        });
 
         await _commentLinkRepository.InsertAsync(new ExternalCommentLink
         {
