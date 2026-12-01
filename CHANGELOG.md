@@ -9,6 +9,7 @@ Each release lists **Upgrade notes** when an install needs action beyond the ste
 ### Added
 
 - **Watch tasks** (Configuration → Work items → *Task watchers*, off by default): a Watch / Watching button with the watcher count and list in the task header, and a **Watching** filter (bell menu → *Tasks I'm watching*). The creator, developer and tester watch a task automatically, as does anyone who comments on it; anyone can unwatch, and that choice sticks. Watchers get an in-app notification when the status, developer/tester or comments change, including changes from Git merge requests, bulk updates and issue sync, but never for their own changes. Members who can no longer see the task stop receiving them. *E-mail watchers* also sends them by e-mail. ([#15](https://github.com/Taskist/taskist/issues/15))
+- **@mentions in comments.** Type `@` in a task's comment box to pick someone who can see the task. The mention is stored by user id and shown as a highlighted name, so it follows renames. The mentioned person gets an in-app notification; a person who is both mentioned and watching gets one notification, not two. Mentions also add the person as a watcher when task watchers are on. Mentioning yourself, a non-member, or a member who can't see the task does nothing. Optional extras, both off until enabled: a **Mention** chat event per project channel, and an e-mail using the new **Mentioned** e-mail template (seeded inactive; activate it under Integrations → Email Template). ([#14](https://github.com/Taskist/taskist/issues/14))
 
 ### Security
 
@@ -23,6 +24,7 @@ Each release lists **Upgrade notes** when an install needs action beyond the ste
 ### Upgrade notes
 
 - New additive migration `AddBacklogWatcher` (table `BacklogWatcher`), applied automatically by Docker; manual installs run `dotnet ef database update` or the regenerated `sql-scripts/01_schema.sql`. Re-run `sql-scripts/03_locale.sql` for the new labels.
+- Re-run `sql-scripts/02_defaults.sql` to add the inactive **Mentioned** e-mail template (Docker does this automatically). Existing project chat channels don't receive the new **Mention** event until it is ticked on the project's Notifications tab.
 
 ## [1.1.0] - 2026-11-16
 

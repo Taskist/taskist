@@ -11,5 +11,6 @@ public enum NotificationType
     MergeRequestClosed,
     TaskStatusChanged,
     TaskCommented,
-    TaskAssignmentChanged
+    TaskAssignmentChanged,
+    Mentioned
 }

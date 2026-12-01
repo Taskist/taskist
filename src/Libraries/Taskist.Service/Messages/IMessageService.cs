@@ -27,5 +27,7 @@ public interface IMessageService
 
     Task<Task> EmailTaskNotificationAsync(Backlog backlog, User loggedUser, string status, bool tester);
 
+    Task EmailMentionAsync(Backlog backlog, User recipient, string authorName, string excerpt);
+
     #endregion
 }

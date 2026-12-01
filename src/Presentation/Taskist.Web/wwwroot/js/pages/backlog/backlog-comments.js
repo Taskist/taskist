@@ -28,6 +28,8 @@ var BacklogComments = (function () {
             var comment = $input.val().trim();
             if (!comment) return;
 
+            if (window.BacklogMentions) comment = BacklogMentions.encode($root, comment);
+
             var dto = { id: $root.data("task-id"), comment: comment, postToIssue: $root.find(".comment-post-to-issue").is(":checked") };
             JSManager.ajaxPost($root.data("create-url"), dto, "comment-box", "Processing...", function (response) {
                 if (!response || response.success !== true) {
@@ -43,7 +45,9 @@ var BacklogComments = (function () {
                 $item.find(".comment-avatar").html($('<img alt="">').attr("src", $root.data("photo-url") + "?userId=" + response.commentbyid));
                 $item.find(".comment-author").text(response.commentby);
                 $item.find(".comment-time").text("just now");
-                $item.find(".comment-text").text(comment);
+                if (typeof response.html === "string") $item.find(".comment-text").html(response.html);
+                else $item.find(".comment-text").text(comment);
+                if (window.BacklogMentions) BacklogMentions.reset($root);
                 $list.append($item);
                 $root.find(".comments-empty").addClass("d-none");
                 $input.val("").trigger("input").focus();

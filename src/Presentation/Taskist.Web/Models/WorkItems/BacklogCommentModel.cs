@@ -13,5 +13,7 @@ public class BacklogCommentModel : BaseModel
 
     public bool CanPostToIssue { get; set; }
 
+    public string? MentionUrl { get; set; }
+
     public List<BacklogCommentGridModel> Comments { get; set; }
 }

@@ -10,6 +10,8 @@ public class BacklogCommentGridModel
 
     public string Comment { get; set; }
 
+    public string? CommentHtml { get; set; }
+
     public bool SystemComment { get; set; }
 
     public string? FieldLabel { get; set; }
