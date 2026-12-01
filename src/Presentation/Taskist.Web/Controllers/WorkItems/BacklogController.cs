@@ -5,6 +5,7 @@ using Taskist.Core.Common;
 using Taskist.Core.Domain.Masters;
 using Taskist.Core.Domain.Settings;
 using Taskist.Core.Domain.Users;
+using Taskist.Core.Domain.WorkItems;
 using Taskist.Core.Dtos.Git;
 using Taskist.Core.Dtos.WorkItems;
 using Taskist.Core.Enums;
@@ -239,6 +240,10 @@ public class BacklogController : BaseController
             List<CustomFieldValueModel> fieldValues,
             bool addNew)
     {
+        var createAccess = await GetProjectAccess(model.ProjectId);
+        if (!createAccess.CanReport && !createAccess.CanEdit && !createAccess.CanClose)
+            return AccessDenied();
+
         var loggedUser = await _workContext.GetCurrentUserAsync();
         var fieldValuesErrors = false;
 
@@ -518,6 +523,9 @@ public class BacklogController : BaseController
     [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
     public async Task<IActionResult> SearchBranches(int id, string? term, int? repositoryId = null)
     {
+        if (!await _backlogItemService.CanViewTaskAsync(id))
+            return Json(new { status = HttpStatusCode.ValidationError, message = await _localizationService.GetResourceAsync("Backlog.NotAuthorizedViewMsg"), branches = Array.Empty<string>() });
+
         var (branches, error) = await _gitBranchService.SearchBranchesAsync(id, term, repositoryId);
         var task = await _backlogItemService.GetByIdAsync(id);
         var repositories = task == null ? [] : await _gitRepositoryService.GetProjectContextsAsync(task.ProjectId);
@@ -570,14 +578,33 @@ public class BacklogController : BaseController
     }
 
     [HttpPost]
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
     public async Task<IActionResult> BatchUpdate(BacklogBatchUpdateModel model)
     {
         if (ModelState.IsValid)
         {
-            var taskIds = (model.TaskIds ?? string.Empty)
+            var requestedIds = (model.TaskIds ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(x => x.ToInt())
+                .Where(x => x > 0)
+                .Distinct()
                 .ToArray();
+
+            var editableIds = new List<int>();
+            foreach (var requestedId in requestedIds)
+                if (await _backlogItemService.CanEditTaskAsync(requestedId))
+                    editableIds.Add(requestedId);
+
+            if (editableIds.Count == 0)
+                return Json(new JsonResponseModel
+                {
+                    Status = HttpStatusCode.ValidationError,
+                    Message = await _localizationService.GetResourceAsync("Backlog.NotAuthorizedEditMsg")
+                });
+
+            var taskIds = editableIds.ToArray();
+            model.TaskIds = string.Join(",", taskIds);
+            var skippedCount = requestedIds.Length - taskIds.Length;
 
             var projectIds = taskIds.Length > 0
                 ? await _backlogItemService.GetProjectIdsByTaskIdsAsync(taskIds)
@@ -614,10 +641,14 @@ public class BacklogController : BaseController
 
             await _backlogItemService.UpdateBatchAsync(model.TaskIds, model.TaskTypeId, model.ReporterId, model.SeverityId,
                 model.DueDate, model.ModuleId, model.SubModuleId, model.ReleaseId, model.AssigneeId, model.TesterId, model.StatusId);
+
+            var saved = await _localizationService.GetResourceAsync("Message.SaveSuccess");
             return Json(new JsonResponseModel
             {
                 Status = HttpStatusCode.Success,
-                Message = await _localizationService.GetResourceAsync("Message.SaveSuccess")
+                Message = skippedCount > 0
+                    ? $"{saved} {string.Format(await _localizationService.GetResourceAsync("Backlog.BatchUpdate.Skipped"), skippedCount)}"
+                    : saved
             });
         }
 
@@ -635,6 +666,9 @@ public class BacklogController : BaseController
 
     public async Task<IActionResult> Documents(int id)
     {
+        if (!await _backlogItemService.CanViewTaskAsync(id))
+            return AccessDeniedPartial();
+
         var data = await _backlogItemService.GetAllDocumentAsync(id);
         var model = data.Select(s => new BacklogDocumentGridModel
         {
@@ -710,6 +744,9 @@ public class BacklogController : BaseController
     [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
     public async Task<IActionResult> History(int id)
     {
+        if (!await _backlogItemService.CanViewTaskAsync(id))
+            return AccessDeniedPartial();
+
         var data = await _backlogItemService.GetAllHistoryAsync(id);
         return PartialView(BacklogHistoryMapper.ToGridModels(data));
     }
@@ -721,6 +758,9 @@ public class BacklogController : BaseController
     [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
     public async Task<IActionResult> Comments(int id)
     {
+        if (!await _backlogItemService.CanViewTaskAsync(id))
+            return AccessDeniedPartial();
+
         var data = await _backlogItemService.GetAllCommentsAsync(id);
         var model = new BacklogCommentModel()
         {
@@ -743,6 +783,13 @@ public class BacklogController : BaseController
     [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
     public async Task<IActionResult> CommentCreate(int id, string comment, bool postToIssue = false)
     {
+        if (string.IsNullOrWhiteSpace(comment) || !await _backlogItemService.CanViewTaskAsync(id))
+            return Json(new
+            {
+                success = false,
+                message = await _localizationService.GetResourceAsync("Backlog.NotAuthorizedViewMsg")
+            });
+
         postToIssue = postToIssue && await _issueSyncService.HasActiveLinkAsync(id);
         await _backlogItemService.InsertCommentAsync(id, comment, UserId, UserName, postToIssue);
         if (postToIssue)
@@ -1450,7 +1497,7 @@ public class BacklogController : BaseController
     public async Task<ClosingCommentStatusModel> GetClosingCommentStatus(int taskType, int status, int id = 0)
     {
         var response = new ClosingCommentStatusModel();
-        if (id <= 0)
+        if (id <= 0 || !await _backlogItemService.CanViewTaskAsync(id))
             return response;
 
         var requirement = await _closingRequirementService.EvaluateAsync(id, status, taskType);
@@ -1477,7 +1524,8 @@ public class BacklogController : BaseController
     public async Task<JsonResult> GetParentTasks(string q, int id)
     {
         var model = new List<SelectListItem>();
-        var entities = await _backlogItemService.SearchByTitleAsync(q, id);
+        var canSee = await TaskVisibilityAsync();
+        var entities = (await _backlogItemService.SearchByTitleAsync(q, id)).Where(canSee);
 
         foreach (var item in entities)
         {
@@ -1617,7 +1665,8 @@ public class BacklogController : BaseController
     public async Task<IActionResult> ExportReleaseToExcel(int releaseId)
     {
         var release = await _releaseService.GetByIdAsync(releaseId);
-        var entities = (await _backlogItemService.GetAllByReleaseAsync(releaseId)).ToList();
+        var canSee = await TaskVisibilityAsync();
+        var entities = (await _backlogItemService.GetAllByReleaseAsync(releaseId)).Where(canSee).ToList();
 
         var taskIds = entities.Select(x => x.Id).ToArray();
         var tagNames = await _tagService.GetTagNamesByTaskIdsAsync(taskIds);
@@ -1761,6 +1810,15 @@ public class BacklogController : BaseController
         if (projectId > 0 && accessible.Any(p => p.Id == projectId))
             return projectId;
         return accessible.FirstOrDefault()?.Id ?? 0;
+    }
+
+    private async Task<Func<Backlog, bool>> TaskVisibilityAsync()
+    {
+        var userId = UserId;
+        var accessible = (await _userService.GetAllAccessibleProjects(userId)).Select(x => x.Id).ToHashSet();
+        var viewAll = (await _userService.GetAllAccessibleProjects(userId, fetchOnlyCanViewOthersTask: true)).Select(x => x.Id).ToHashSet();
+
+        return x => TaskVisibility.CanSee(x, userId, accessible, viewAll);
     }
 
     private async Task<BacklogGridModel> GetProjectAccess(int projectId)
