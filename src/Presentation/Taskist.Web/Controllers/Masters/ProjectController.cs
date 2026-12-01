@@ -609,7 +609,7 @@ public class ProjectController : BaseController
         var model = new ProjectNotificationChannelModel
         {
             ProjectId = projectId,
-            Events = Enum.GetValues<ChatEvent>().Where(e => e != ChatEvent.None && e != ChatEvent.All && e != ChatEvent.TaskUpdated).Select(e => (int)e).ToList()
+            Events = Enum.GetValues<ChatEvent>().Where(e => e != ChatEvent.None && e != ChatEvent.All && e != ChatEvent.TaskUpdated && e != ChatEvent.Mentioned).Select(e => (int)e).ToList()
         };
         await InitNotificationModelAsync(model);
 

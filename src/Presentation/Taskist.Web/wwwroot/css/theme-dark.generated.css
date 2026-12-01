@@ -567,6 +567,13 @@
     background: #212631;
     border-top: 1px solid #4a566d;
 }
+[data-coreui-theme=dark] .mention-menu {
+    background: #212631;
+    border: 1px solid #4c5560;
+}
+[data-coreui-theme=dark] .mention-menu__item {
+    color: #bcc5d2;
+}
 [data-coreui-theme=dark] .history-item::before {
     background: #303b46;
 }
