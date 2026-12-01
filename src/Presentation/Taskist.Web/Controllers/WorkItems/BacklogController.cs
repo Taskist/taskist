@@ -323,7 +323,7 @@ public class BacklogController : BaseController
 
         var accessibleProjects = await _userService.GetAllAccessibleProjects(UserId);
         if (!accessibleProjects.Any(x => x.Id == entity.ProjectId))
-            return ProjectAccessDenied(string.Format(await _localizationService.GetResourceAsync("Error.ProjectAccessDenied"), entity.Project.Name));
+            return ProjectAccessDenied(entity.Project.Name);
 
         var model = _workItemsMapper.ToModel(entity);
         model.Owner = entity.CreatedBy.Name;
