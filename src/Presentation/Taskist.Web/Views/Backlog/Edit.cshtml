@@ -14,6 +14,7 @@
 	<script src="~/js/pages/backlog/backlog-custom-fields.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-rootcause.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-edit.js" asp-append-version="true"></script>
+	<script src="~/js/pages/backlog/backlog-watch.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-history.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-comments.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-activity.js" asp-append-version="true"></script>
@@ -39,6 +40,18 @@
 	 data-history-label="@Localize("BacklogPage.Button.History").Text"
 	 data-comments-label="@Localize("BacklogPage.Button.Comments").Text"
 	 data-back-label="@Localize("Button.Back").Text"></div>
+
+<div id="backlog-watch-config" class="d-none"
+	 data-state-url="@Url.Action("Watchers", new { id = Model.Id })"
+	 data-toggle-url="@Url.Action("Watch")"
+	 data-id="@Model.Id"
+	 data-label-watch="@Localize("Backlog.Watch.Watch").Text"
+	 data-label-watching="@Localize("Backlog.Watch.Watching").Text"
+	 data-label-hint="@Localize("Backlog.Watch.Hint").Text"
+	 data-label-unwatch-hint="@Localize("Backlog.Watch.UnwatchHint").Text"
+	 data-label-list="@Localize("Backlog.Watch.List").Text"
+	 data-label-none="@Localize("Backlog.Watch.None").Text"
+	 data-label-error="@Localize("Backlog.Watch.Error").Text"></div>
 
 @if (!Model.CanEdit)
 {

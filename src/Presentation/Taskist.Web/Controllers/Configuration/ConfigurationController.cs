@@ -112,6 +112,8 @@ public class ConfigurationController : BaseController
         settings.DefaultDueInDays = model.DefaultDueInDays;
         settings.MaxReopenCount = model.MaxReopenCount;
         settings.AllowSelfAssign = model.AllowSelfAssign;
+        settings.TaskWatchersEnabled = model.TaskWatchersEnabled == true;
+        settings.TaskWatcherEmail = model.TaskWatcherEmail == true;
 
         var format = string.IsNullOrWhiteSpace(model.ReleaseVersionFormat) ? ReleaseVersionTemplate.DefaultFormat : model.ReleaseVersionFormat.Trim();
         if (!ReleaseVersionTemplate.IsValid(format))
@@ -270,7 +272,9 @@ public class ConfigurationController : BaseController
             MaxReopenCount = workItem.MaxReopenCount,
             AllowSelfAssign = workItem.AllowSelfAssign,
             ReleaseVersionFormat = workItem.ReleaseVersionFormat,
-            ReleaseFullIncrement = workItem.ReleaseFullIncrement
+            ReleaseFullIncrement = workItem.ReleaseFullIncrement,
+            TaskWatchersEnabled = workItem.TaskWatchersEnabled,
+            TaskWatcherEmail = workItem.TaskWatcherEmail
         };
         await PopulateWorkItemAsync(model.WorkItem);
 

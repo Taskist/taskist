@@ -20,5 +20,9 @@ public class WorkItemSettingsModel
 
     public int ReleaseFullIncrement { get; set; }
 
+    public bool? TaskWatchersEnabled { get; set; }
+
+    public bool? TaskWatcherEmail { get; set; }
+
     public IList<SelectListItem> AvailableUsers { get; set; }
 }

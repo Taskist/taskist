@@ -2415,6 +2415,39 @@ namespace Taskist.Data.Migrations
                     b.ToTable("BacklogTag", (string)null);
                 });
 
+            modelBuilder.Entity("Taskist.Core.Domain.WorkItems.BacklogWatcher", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BacklogId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Watching")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BacklogId", "UserId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Watching");
+
+                    b.ToTable("BacklogWatcher", (string)null);
+                });
+
             modelBuilder.Entity("Taskist.Core.Domain.WorkItems.GitBranch", b =>
                 {
                     b.Property<int>("Id")
@@ -3355,6 +3388,25 @@ namespace Taskist.Data.Migrations
                     b.Navigation("Backlog");
 
                     b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("Taskist.Core.Domain.WorkItems.BacklogWatcher", b =>
+                {
+                    b.HasOne("Taskist.Core.Domain.WorkItems.Backlog", "Backlog")
+                        .WithMany()
+                        .HasForeignKey("BacklogId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Taskist.Core.Domain.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Backlog");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Taskist.Core.Domain.WorkItems.GitBranch", b =>

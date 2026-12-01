@@ -8,5 +8,8 @@ public enum NotificationType
     MergeRequestRejected,
     MergeRequestComment,
     MergeRequestConflict,
-    MergeRequestClosed
+    MergeRequestClosed,
+    TaskStatusChanged,
+    TaskCommented,
+    TaskAssignmentChanged
 }

@@ -54,6 +54,10 @@
                 {
                     <li id="alertOverdue" class="@(Model.OverdueTasks > 0 ? "" : "d-none")"><a class="dropdown-item" asp-action="Index" asp-controller="Backlog" asp-route-filter="6"><span class="wp-menu__chip wp-menu__chip--amber"><i class="fas fa-triangle-exclamation"></i></span><span class="wp-menu__text"><span class="wp-menu__title"><span id="alertOverdueCount">@Model.OverdueTasks</span> @Localize("Header.OverdueTasks").Text</span></span><i class="fas fa-chevron-right wp-menu__chevron"></i></a></li>
                 }
+                @if (Model.CanWatch)
+                {
+                    <li><a class="dropdown-item" asp-action="Index" asp-controller="Backlog" asp-route-filter="7"><span class="wp-menu__chip wp-menu__chip--blue"><i class="fas fa-eye"></i></span><span class="wp-menu__text"><span class="wp-menu__title">@Localize("Header.WatchedTasks").Text</span></span><i class="fas fa-chevron-right wp-menu__chevron"></i></a></li>
+                }
                 <li>
                     <div class="header-notif__head">
                         <span>@Localize("Header.Activity").Text</span>

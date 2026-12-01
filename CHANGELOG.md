@@ -6,6 +6,14 @@ Each release lists **Upgrade notes** when an install needs action beyond the ste
 
 ## [Unreleased]
 
+### Added
+
+- **Watch tasks** (Configuration → Work items → *Task watchers*, off by default): a Watch / Watching button with the watcher count and list in the task header, and a **Watching** filter (bell menu → *Tasks I'm watching*). The creator, developer and tester watch a task automatically, as does anyone who comments on it; anyone can unwatch, and that choice sticks. Watchers get an in-app notification when the status, developer/tester or comments change, including changes from Git merge requests, bulk updates and issue sync, but never for their own changes. Members who can no longer see the task stop receiving them. *E-mail watchers* also sends them by e-mail. ([#15](https://github.com/Taskist/taskist/issues/15))
+
+### Upgrade notes
+
+- New additive migration `AddBacklogWatcher` (table `BacklogWatcher`), applied automatically by Docker; manual installs run `dotnet ef database update` or the regenerated `sql-scripts/01_schema.sql`. Re-run `sql-scripts/03_locale.sql` for the new labels.
+
 ## [1.1.0] - 2026-11-16
 
 The first tagged release of Taskist as an open-source project, including single sign-on and two-factor sign-in from the 1.1 roadmap.
