@@ -9,6 +9,9 @@
 		NotificationType.MergeRequestComment => ("fa-comment", "teal"),
 		NotificationType.MergeRequestConflict => ("fa-code-compare", "red"),
 		NotificationType.MergeRequestClosed => ("fa-code-pull-request", "grey"),
+		NotificationType.TaskStatusChanged => ("fa-arrow-right-arrow-left", "blue"),
+		NotificationType.TaskCommented => ("fa-comment-dots", "teal"),
+		NotificationType.TaskAssignmentChanged => ("fa-user-pen", "amber"),
 		_ => ("fa-bell", "grey")
 	};
 	string Age(DateTime utc)
@@ -32,7 +35,8 @@ else
 	{
 		var look = Look(n.Type);
 		var external = !string.IsNullOrEmpty(n.Url) && Uri.TryCreate(n.Url, UriKind.Absolute, out _);
-		<a class="header-notif__item @(n.IsRead ? "" : "is-unread")" href="@(string.IsNullOrEmpty(n.Url) ? "#" : n.Url)"
+		var href = string.IsNullOrEmpty(n.Url) ? "#" : n.Url.StartsWith("~/") ? Url.Content(n.Url) : n.Url;
+		<a class="header-notif__item @(n.IsRead ? "" : "is-unread")" href="@href"
 		   data-id="@n.Id" @(external ? "target=_blank" : "") rel="noopener">
 			<span class="wp-menu__chip wp-menu__chip--@look.Tone"><i class="fas @look.Icon"></i></span>
 			<span class="header-notif__text">

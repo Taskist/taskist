@@ -68,6 +68,7 @@ public class BacklogController : BaseController
     protected readonly IMergeRequestReviewService _mergeRequestReviewService;
     protected readonly IClosingRequirementService _closingRequirementService;
     protected readonly IUploadTokenService _uploadTokenService;
+    protected readonly IBacklogWatcherService _backlogWatcherService;
 
     private const int BulkMoveLimit = 100;
 
@@ -107,9 +108,11 @@ public class BacklogController : BaseController
             IGitBranchService gitBranchService,
             IClosingRequirementService closingRequirementService,
             IMergeRequestReviewService mergeRequestReviewService,
-            IUploadTokenService uploadTokenService)
+            IUploadTokenService uploadTokenService,
+            IBacklogWatcherService backlogWatcherService)
     {
         _uploadTokenService = uploadTokenService;
+        _backlogWatcherService = backlogWatcherService;
         _closingRequirementService = closingRequirementService;
         _mergeRequestReviewService = mergeRequestReviewService;
         _backlogItemService = backlogItemService;
@@ -1215,6 +1218,42 @@ public class BacklogController : BaseController
             Status = message.StartsWith("Error") ? HttpStatusCode.InternalServerError : HttpStatusCode.Success,
             Message = message.StartsWith("Error") ? message : await _localizationService.GetResourceAsync("Message.SaveSuccess")
         };
+    }
+
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<IActionResult> Watchers(int id)
+    {
+        return await WatchStateAsync(id);
+    }
+
+    [HttpPost]
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<IActionResult> Watch(int id, bool watching)
+    {
+        if (!_backlogWatcherService.Enabled || !await _backlogItemService.CanViewTaskAsync(id))
+            return Json(new { enabled = false });
+
+        if (watching)
+            await _backlogWatcherService.WatchAsync(id, UserId);
+        else
+            await _backlogWatcherService.UnwatchAsync(id, UserId);
+
+        return await WatchStateAsync(id);
+    }
+
+    private async Task<IActionResult> WatchStateAsync(int id)
+    {
+        if (!_backlogWatcherService.Enabled || !await _backlogItemService.CanViewTaskAsync(id))
+            return Json(new { enabled = false });
+
+        var state = await _backlogWatcherService.GetStateAsync(await _backlogItemService.GetByIdAsync(id), UserId);
+        return Json(new
+        {
+            enabled = state.Enabled,
+            watching = state.Watching,
+            count = state.Watchers.Count,
+            watchers = state.Watchers
+        });
     }
 
     [HttpPost]

@@ -12,6 +12,8 @@ public class HeaderToolsModel
 
 	public int OverdueTasks { get; set; }
 
+	public bool CanWatch { get; set; }
+
 	public int UnreadNotifications { get; set; }
 
 	public int AlertCount => OverdueTasks + UnreadNotifications;
