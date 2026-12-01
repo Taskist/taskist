@@ -15,6 +15,7 @@ public class HeaderTools : ViewComponent
 	protected readonly IWorkContext _workContext;
 	protected readonly IBacklogService _backlogService;
 	protected readonly IUserNotificationService _userNotificationService;
+	protected readonly IBacklogWatcherService _backlogWatcherService;
 
 	#endregion
 
@@ -23,8 +24,10 @@ public class HeaderTools : ViewComponent
 	public HeaderTools(IPermissionService permissionService,
 		IWorkContext workContext,
 		IBacklogService backlogService,
-		IUserNotificationService userNotificationService)
+		IUserNotificationService userNotificationService,
+		IBacklogWatcherService backlogWatcherService)
 	{
+		_backlogWatcherService = backlogWatcherService;
 		_userNotificationService = userNotificationService;
 		_permissionService = permissionService;
 		_workContext = workContext;
@@ -47,6 +50,7 @@ public class HeaderTools : ViewComponent
 
 		var canUsers = await _permissionService.AuthorizeAsync(PermissionProvider.ManageUser);
 		model.CanSearch = model.CanBacklog || canUsers;
+		model.CanWatch = model.CanBacklog && _backlogWatcherService.Enabled;
 
 		if (model.CanBacklog && userId > 0)
 		{

@@ -2122,3 +2122,50 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201192407_AddBacklogWatcher'
+)
+BEGIN
+    CREATE TABLE [BacklogWatcher] (
+        [Id] int NOT NULL IDENTITY,
+        [BacklogId] int NOT NULL,
+        [UserId] int NOT NULL,
+        [Watching] bit NOT NULL,
+        [Source] int NOT NULL,
+        [CreatedOn] datetime2 NOT NULL,
+        CONSTRAINT [PK_BacklogWatcher] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_BacklogWatcher_Backlog_BacklogId] FOREIGN KEY ([BacklogId]) REFERENCES [Backlog] ([Id]),
+        CONSTRAINT [FK_BacklogWatcher_User_UserId] FOREIGN KEY ([UserId]) REFERENCES [User] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201192407_AddBacklogWatcher'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_BacklogWatcher_BacklogId_UserId] ON [BacklogWatcher] ([BacklogId], [UserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201192407_AddBacklogWatcher'
+)
+BEGIN
+    CREATE INDEX [IX_BacklogWatcher_UserId_Watching] ON [BacklogWatcher] ([UserId], [Watching]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201192407_AddBacklogWatcher'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261201192407_AddBacklogWatcher', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
