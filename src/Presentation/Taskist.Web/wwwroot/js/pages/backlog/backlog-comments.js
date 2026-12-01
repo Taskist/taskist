@@ -30,6 +30,10 @@ var BacklogComments = (function () {
 
             var dto = { id: $root.data("task-id"), comment: comment, postToIssue: $root.find(".comment-post-to-issue").is(":checked") };
             JSManager.ajaxPost($root.data("create-url"), dto, "comment-box", "Processing...", function (response) {
+                if (!response || response.success !== true) {
+                    JSManager.showError(response && response.message ? response.message : "Failed");
+                    return;
+                }
                 var $item = $('<div class="comment-item">'
                     + '<div class="comment-avatar"></div>'
                     + '<div class="comment-body">'
