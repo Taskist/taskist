@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Taskist.Core.Common;
 using Taskist.Core.Domain.Users;
 using Taskist.Core.Domain.WorkItems;
 using Taskist.Core.Enums;
@@ -27,6 +28,7 @@ public class BoardController : BaseController
     protected readonly IUserService _userService;
     protected readonly IGenericAttributeService _genericAttributeService;
     protected readonly ILocalizationService _localizationService;
+    protected readonly ITaskLinkService _taskLinkService;
 
     #endregion
 
@@ -38,8 +40,10 @@ public class BoardController : BaseController
         ISeverityService severityService,
         IUserService userService,
         IGenericAttributeService genericAttributeService,
-        ILocalizationService localizationService)
+        ILocalizationService localizationService,
+        ITaskLinkService taskLinkService)
     {
+        _taskLinkService = taskLinkService;
         _backlogItemService = backlogItemService;
         _statusService = statusService;
         _taskTypeService = taskTypeService;
@@ -83,7 +87,9 @@ public class BoardController : BaseController
         var accent = string.IsNullOrWhiteSpace(status?.BackgroundColor) ? "#6f78e6" : status.BackgroundColor;
         var maps = await LoadCardMapsAsync();
 
-        return PartialView("_BoardCards", paged.Select(t => ToCard(t, accent, maps)).ToList());
+        var cards = paged.Select(t => ToCard(t, accent, maps)).ToList();
+        await FillBlockersAsync(cards);
+        return PartialView("_BoardCards", cards);
     }
 
     public async Task<IActionResult> Columns(int project)
@@ -259,6 +265,7 @@ public class BoardController : BaseController
             });
         }
 
+        await FillBlockersAsync(columns.SelectMany(c => c.Cards).ToList());
         model.Columns = columns;
         return model;
     }
@@ -280,6 +287,22 @@ public class BoardController : BaseController
         public IDictionary<int, Core.Domain.Masters.Severity> SeverityById { get; init; }
 
         public IDictionary<int, string> UserById { get; init; }
+    }
+
+    private async Task FillBlockersAsync(IList<BoardCardModel> cards)
+    {
+        if (cards.Count == 0)
+            return;
+
+        var accessible = (await _userService.GetAllAccessibleProjects(UserId)).Select(x => x.Id).ToHashSet();
+        var viewAll = (await _userService.GetAllAccessibleProjects(UserId, fetchOnlyCanViewOthersTask: true)).Select(x => x.Id).ToHashSet();
+        var counts = (await _taskLinkService.GetOpenBlockersAsync(cards.Select(x => x.Id).ToList()))
+            .Where(x => TaskVisibility.CanSee(x.Blocker, UserId, accessible, viewAll))
+            .GroupBy(x => x.TaskId)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        foreach (var card in cards)
+            card.OpenBlockers = counts.GetValueOrDefault(card.Id);
     }
 
     private static BoardCardModel ToCard(Backlog task, string statusColor, CardMaps maps)

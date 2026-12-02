@@ -71,6 +71,7 @@ public class BacklogController : BaseController
     protected readonly IUploadTokenService _uploadTokenService;
     protected readonly IBacklogWatcherService _backlogWatcherService;
     protected readonly IMentionService _mentionService;
+    protected readonly ITaskLinkService _taskLinkService;
 
     private const int BulkMoveLimit = 100;
 
@@ -112,8 +113,10 @@ public class BacklogController : BaseController
             IMergeRequestReviewService mergeRequestReviewService,
             IUploadTokenService uploadTokenService,
             IBacklogWatcherService backlogWatcherService,
-            IMentionService mentionService)
+            IMentionService mentionService,
+            ITaskLinkService taskLinkService)
     {
+        _taskLinkService = taskLinkService;
         _uploadTokenService = uploadTokenService;
         _backlogWatcherService = backlogWatcherService;
         _mentionService = mentionService;
@@ -832,6 +835,114 @@ public class BacklogController : BaseController
 
     #endregion
 
+    #region Actions For Links
+
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<IActionResult> Links(int id)
+    {
+        if (!await _backlogItemService.CanViewTaskAsync(id))
+            return AccessDeniedPartial();
+
+        var canSee = await TaskVisibilityAsync();
+        var items = (await _taskLinkService.GetLinksAsync(id)).Where(x => canSee(x.Other)).ToList();
+
+        var model = new TaskLinksModel
+        {
+            TaskId = id,
+            Rows = items.Select(x => new TaskLinkRowModel
+            {
+                LinkId = x.LinkId,
+                Relation = x.Relation,
+                OtherId = x.Other.Id,
+                OtherTitle = x.Other.Title,
+                StatusName = x.Other.Status?.Name,
+                StatusColor = x.Other.Status?.BackgroundColor,
+                StatusTextColor = x.Other.Status?.TextColor,
+                IsOpen = TaskLinkRules.IsOpen(x.Other.Status?.GroupId ?? 0)
+            }).ToList()
+        };
+
+        return PartialView(model);
+    }
+
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<IActionResult> LinkCandidates(int id, string? q)
+    {
+        if (string.IsNullOrWhiteSpace(q) || !await _backlogItemService.CanViewTaskAsync(id))
+            return Json(Array.Empty<object>());
+
+        var canSee = await TaskVisibilityAsync();
+        var tasks = (await _backlogItemService.SearchByTitleAsync(q.Trim().TrimStart('#'), id))
+            .Where(canSee)
+            .OrderByDescending(x => x.Id)
+            .Take(20);
+
+        return Json(tasks.Select(x => new { id = x.Id, text = $"#{x.Id} {x.Title}" }));
+    }
+
+    [HttpPost]
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<JsonResponseModel> AddLink(int id, int otherId, int relation)
+    {
+        if (!Enum.IsDefined(typeof(TaskLinkRelation), relation)
+            || !await _backlogItemService.CanViewTaskAsync(id)
+            || !await _backlogItemService.CanViewTaskAsync(otherId))
+            return new JsonResponseModel
+            {
+                Status = HttpStatusCode.ValidationError,
+                Message = await _localizationService.GetResourceAsync("TaskLink.Error.NotFound")
+            };
+
+        var task = await _backlogItemService.GetByIdAsync(id);
+        var other = await _backlogItemService.GetByIdAsync(otherId);
+        var error = await _taskLinkService.AddAsync(task, other, (TaskLinkRelation)relation, UserId);
+
+        return new JsonResponseModel
+        {
+            Status = error == null ? HttpStatusCode.Success : HttpStatusCode.ValidationError,
+            Message = await _localizationService.GetResourceAsync(error == null ? "TaskLink.Added" : $"TaskLink.Error.{error}")
+        };
+    }
+
+    [HttpPost]
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<JsonResponseModel> RemoveLink(int id, int linkId)
+    {
+        var link = await _taskLinkService.GetByIdAsync(linkId);
+        var otherId = link == null ? 0 : link.SourceId == id ? link.TargetId : link.SourceId;
+        if (link == null || otherId == 0 || (link.SourceId != id && link.TargetId != id)
+            || !await _backlogItemService.CanViewTaskAsync(id)
+            || !await _backlogItemService.CanViewTaskAsync(otherId))
+            return new JsonResponseModel
+            {
+                Status = HttpStatusCode.ValidationError,
+                Message = await _localizationService.GetResourceAsync("TaskLink.Error.NotFound")
+            };
+
+        await _taskLinkService.RemoveAsync(link, id, UserId);
+
+        return new JsonResponseModel
+        {
+            Status = HttpStatusCode.Success,
+            Message = await _localizationService.GetResourceAsync("TaskLink.Removed")
+        };
+    }
+
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<IActionResult> BlockingWarning(int id, int status)
+    {
+        var newStatus = await _statusService.GetByIdAsync(status);
+        if (newStatus == null || TaskLinkRules.IsOpen(newStatus.GroupId) || !await _backlogItemService.CanViewTaskAsync(id))
+            return Json(new { tasks = Array.Empty<object>() });
+
+        var canSee = await TaskVisibilityAsync();
+        var blocked = (await _taskLinkService.GetOpenBlockedTasksAsync(id)).Where(canSee);
+
+        return Json(new { tasks = blocked.Select(x => new { id = x.Id, title = x.Title }) });
+    }
+
+    #endregion
+
     #region Action For Closing Comments
 
     [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
@@ -1174,6 +1285,7 @@ public class BacklogController : BaseController
         var childCounts = await _backlogItemService.GetChildCountsAsync(data.Select(x => x.Id).ToArray());
         var statusBounds = await _backlogItemService.GetStatusChangeBoundsAsync(data.Select(x => x.Id).ToArray());
         var branchNames = await _gitBranchService.GetActiveBranchNamesAsync(data.Select(x => x.Id).ToList());
+        var blockerCounts = await OpenBlockerCountsAsync(data.Select(x => x.Id).ToList());
 
         return Json(new
         {
@@ -1213,6 +1325,7 @@ public class BacklogController : BaseController
                 CommentCount = x.CommentCount == null ? 0 : x.CommentCount.ToInt(),
                 MrId = x.MergeRequestId,
                 BranchNames = branchNames.TryGetValue(x.Id, out var bn) ? bn : [],
+                OpenBlockers = blockerCounts.GetValueOrDefault(x.Id),
                 HasClosingComment = !string.IsNullOrEmpty(x.RootCauseAnalysis)
                     || !string.IsNullOrEmpty(x.ResolutionDetails)
                     || (x.MergeRequestId != null && x.MergeRequestId > 0),
@@ -1845,6 +1958,18 @@ public class BacklogController : BaseController
         var viewAll = (await _userService.GetAllAccessibleProjects(userId, fetchOnlyCanViewOthersTask: true)).Select(x => x.Id).ToHashSet();
 
         return x => TaskVisibility.CanSee(x, userId, accessible, viewAll);
+    }
+
+    private async Task<Dictionary<int, int>> OpenBlockerCountsAsync(IList<int> taskIds)
+    {
+        if (taskIds.Count == 0)
+            return [];
+
+        var canSee = await TaskVisibilityAsync();
+        return (await _taskLinkService.GetOpenBlockersAsync(taskIds))
+            .Where(x => canSee(x.Blocker))
+            .GroupBy(x => x.TaskId)
+            .ToDictionary(g => g.Key, g => g.Count());
     }
 
     private async Task<BacklogGridModel> GetProjectAccess(int projectId)

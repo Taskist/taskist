@@ -25,6 +25,10 @@ $(function () {
         closingCheckUrl: $board.data("closing-check-url"),
         closingUrl: $board.data("closing-url"),
         closingLabel: $board.data("closing-label"),
+        blockingUrl: $board.data("blocking-url"),
+        blockingTitle: $board.data("blocking-title"),
+        blockingText: $board.data("blocking-text"),
+        blockingConfirm: $board.data("blocking-confirm"),
         editUrl: $board.data("edit-url")
     };
 
@@ -50,6 +54,37 @@ $(function () {
     }
 
     function changeStatus(taskId, taskType, newStatus, $sender, $target) {
+        var warning = cfg.blockingUrl ? JSManager.ajaxGetWithResponse(cfg.blockingUrl, { id: taskId, status: newStatus }) : null;
+        var tasks = (warning && warning.tasks) || [];
+        if (tasks.length === 0) {
+            applyStatus(taskId, taskType, newStatus, $sender, $target);
+            return;
+        }
+
+        var list = tasks.map(function (t) {
+            return "<li>#" + t.id + " " + $("<div>").text(t.title).html() + "</li>";
+        }).join("");
+        $.confirm({
+            title: cfg.blockingTitle,
+            icon: "fas fa-triangle-exclamation",
+            type: "orange",
+            columnClass: "medium",
+            content: "<p>" + $("<div>").text(cfg.blockingText).html() + "</p><ul class='mb-0'>" + list + "</ul>",
+            buttons: {
+                confirm: {
+                    text: cfg.blockingConfirm,
+                    btnClass: "btn-warning",
+                    action: function () { applyStatus(taskId, taskType, newStatus, $sender, $target); }
+                },
+                cancel: {
+                    text: "Cancel",
+                    action: function () { if ($sender) $sender.sortable("cancel"); }
+                }
+            }
+        });
+    }
+
+    function applyStatus(taskId, taskType, newStatus, $sender, $target) {
         var check = JSManager.ajaxGetWithResponse(cfg.closingCheckUrl, { id: taskId, taskType: taskType, status: newStatus });
 
         if (check && check.Valid) {

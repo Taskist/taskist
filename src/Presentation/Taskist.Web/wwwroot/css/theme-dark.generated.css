@@ -863,6 +863,9 @@
 [data-coreui-theme=dark] .task-issue-link {
     border-bottom: 1px solid #3b4755;
 }
+[data-coreui-theme=dark] .task-link {
+    border-bottom: 1px solid #404853;
+}
 
 /* pages/backlog.css */
 [data-coreui-theme=dark] .backlog-filter-offcanvas .filter-actions {
@@ -974,6 +977,10 @@
 }
 [data-coreui-theme=dark] .dt-title-icon--branch:hover {
     background: #182449;
+}
+[data-coreui-theme=dark] .dt-title-icon--blocked:hover {
+    color: #db8f8f;
+    background: #431b1b;
 }
 [data-coreui-theme=dark] .dt-title-icon--closing {
     color: #e5b680;
