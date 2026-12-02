@@ -1464,6 +1464,57 @@ namespace Taskist.Data.Migrations
                     b.ToTable("Tag", (string)null);
                 });
 
+            modelBuilder.Entity("Taskist.Core.Domain.Masters.TaskTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DefaultTagIds")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ModuleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SeverityId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TaskTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModuleId");
+
+                    b.HasIndex("SeverityId");
+
+                    b.HasIndex("TaskTypeId");
+
+                    b.HasIndex("ProjectId", "TaskTypeId");
+
+                    b.ToTable("TaskTemplate", (string)null);
+                });
+
             modelBuilder.Entity("Taskist.Core.Domain.Masters.TaskType", b =>
                 {
                     b.Property<int>("Id")
@@ -2966,6 +3017,38 @@ namespace Taskist.Data.Migrations
                     b.Navigation("Module");
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Taskist.Core.Domain.Masters.TaskTemplate", b =>
+                {
+                    b.HasOne("Taskist.Core.Domain.Masters.Module", "Module")
+                        .WithMany()
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Taskist.Core.Domain.Masters.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Taskist.Core.Domain.Masters.Severity", "Severity")
+                        .WithMany()
+                        .HasForeignKey("SeverityId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Taskist.Core.Domain.Masters.TaskType", "TaskType")
+                        .WithMany()
+                        .HasForeignKey("TaskTypeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Module");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Severity");
+
+                    b.Navigation("TaskType");
                 });
 
             modelBuilder.Entity("Taskist.Core.Domain.Users.User", b =>

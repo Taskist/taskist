@@ -72,6 +72,7 @@ FROM (VALUES
     (N'Status', N'ManageStatus', N'Master', 1),
     (N'Sub-Module', N'ManageSubModule', N'Master', 1),
     (N'Task Type', N'ManageTaskType', N'Master', 1),
+    (N'Task Template', N'ManageTaskTemplate', N'Master', 1),
     (N'Pivot Report', N'ManagePivotReport', N'Reports', 1),
     (N'Manage Analytics Report', N'ManageAnalyticsReport', N'Reports', 1),
     (N'Manage Resource Report', N'ManageResourceReport', N'Reports', 1),
@@ -125,6 +126,7 @@ FROM (VALUES
     (N'SystemAdministrator', N'ManageStatus'),
     (N'SystemAdministrator', N'ManageSubModule'),
     (N'SystemAdministrator', N'ManageTaskType'),
+    (N'SystemAdministrator', N'ManageTaskTemplate'),
     (N'SystemAdministrator', N'ManagePivotReport'),
     (N'SystemAdministrator', N'ManageAnalyticsReport'),
     (N'SystemAdministrator', N'ManageResourceReport'),
@@ -212,6 +214,7 @@ FROM (VALUES
     (N'Severity', N'Severity', 705, N'Index', N'Severity', 730, NULL, 3, N'ManageSeverity', 1),
     (N'Tag', N'Tag', 710, N'Index', N'Tag', 730, NULL, 4, N'ManageTags', 1),
     (N'Reporter', N'Reporter', 708, N'Index', N'Reporter', 730, NULL, 5, N'ManageReporter', 1),
+    (N'Task Templates', N'TaskTemplate', 721, N'Index', N'TaskTemplate', 730, NULL, 6, N'ManageTaskTemplate', 1),
     (N'Integrations', N'Integrations', 740, NULL, NULL, 0, N'fas fa-plug', 12, N'ManageIntegrations', 1),
     (N'Git Connections', N'GitConnection', 711, N'Index', N'GitConnection', 740, NULL, 1, N'ManageGitConnections', 1),
     (N'Notification Channels', N'NotificationChannel', 719, N'Index', N'NotificationChannel', 740, NULL, 2, N'ManageNotificationChannels', 1),
@@ -233,6 +236,18 @@ FROM (VALUES
     (N'Bug', 3, N'#ffffff', N'#e55353', N'fas fa-bug')
 ) AS s ([Name], [GroupId], [TextColor], [BackgroundColor], [IconClass])
 WHERE NOT EXISTS (SELECT 1 FROM [TaskType] AS t WHERE t.[Name] = s.[Name]);
+
+/* Starter task templates (shared, one per task type group). Created inactive: activate them under
+   Work Item Setup -> Task Templates. Translate the text here for other languages. */
+INSERT INTO [TaskTemplate] ([Name], [TaskTypeId], [Description], [SeverityId], [ModuleId], [DefaultTagIds], [ProjectId], [Active], [Deleted])
+SELECT s.[Name], tt.[Id], s.[Description], NULL, NULL, NULL, NULL, 0, 0
+FROM (VALUES
+    (N'Bug report', 3, N'<h3>Steps to reproduce</h3><ol><li>&nbsp;</li></ol><h3>Expected result</h3><p>&nbsp;</p><h3>Actual result</h3><p>&nbsp;</p><h3>Environment</h3><p>Browser, operating system, app version:</p>'),
+    (N'Change request', 2, N'<h3>Background</h3><p>Why is this change needed?</p><h3>Proposed change</h3><p>&nbsp;</p><h3>Acceptance criteria</h3><ul><li>&nbsp;</li></ul>'),
+    (N'To-do', 1, N'<h3>What needs doing</h3><p>&nbsp;</p><h3>Done when</h3><ul><li>&nbsp;</li></ul>')
+) AS s ([Name], [GroupId], [Description])
+JOIN [TaskType] AS tt ON tt.[Id] = (SELECT MIN(t.[Id]) FROM [TaskType] AS t WHERE t.[GroupId] = s.[GroupId] AND t.[Deleted] = 0)
+WHERE NOT EXISTS (SELECT 1 FROM [TaskTemplate] AS x WHERE x.[Name] = s.[Name] AND x.[ProjectId] IS NULL);
 
 INSERT INTO [Severity] ([Name], [GroupId], [TextColor], [BackgroundColor], [IconClass], [Active], [Deleted])
 SELECT s.[Name], s.[GroupId], s.[TextColor], s.[BackgroundColor], s.[IconClass], 1, 0
