@@ -2361,6 +2361,41 @@ namespace Taskist.Data.Migrations
                     b.ToTable("BacklogDocument", (string)null);
                 });
 
+            modelBuilder.Entity("Taskist.Core.Domain.WorkItems.BacklogLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LinkType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("SourceId", "TargetId")
+                        .IsUnique();
+
+                    b.HasIndex("TargetId", "LinkType");
+
+                    b.ToTable("BacklogLink", (string)null);
+                });
+
             modelBuilder.Entity("Taskist.Core.Domain.WorkItems.BacklogStatusLog", b =>
                 {
                     b.Property<int>("Id")
@@ -3343,6 +3378,33 @@ namespace Taskist.Data.Migrations
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("Taskist.Core.Domain.WorkItems.BacklogLink", b =>
+                {
+                    b.HasOne("Taskist.Core.Domain.Users.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Taskist.Core.Domain.WorkItems.Backlog", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Taskist.Core.Domain.WorkItems.Backlog", "Target")
+                        .WithMany()
+                        .HasForeignKey("TargetId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Source");
+
+                    b.Navigation("Target");
                 });
 
             modelBuilder.Entity("Taskist.Core.Domain.WorkItems.BacklogStatusLog", b =>

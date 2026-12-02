@@ -15,6 +15,7 @@
 	<script src="~/js/pages/backlog/backlog-rootcause.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-edit.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-watch.js" asp-append-version="true"></script>
+	<script src="~/js/pages/backlog/backlog-links.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-history.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-comments.js" asp-append-version="true"></script>
 	<script src="~/js/pages/backlog/backlog-mentions.js" asp-append-version="true"></script>
@@ -32,6 +33,10 @@
 	 data-save-tags-url="@Url.Action("SaveTags")"
 	 data-delete-url="@Url.Action("Delete")"
 	 data-closing-check-url="@Url.Action("GetClosingCommentStatus")"
+	 data-blocking-url="@Url.Action("BlockingWarning")"
+	 data-blocking-title="@Localize("Backlog.Links.CloseWarningTitle").Text"
+	 data-blocking-text="@Localize("Backlog.Links.CloseWarning").Text"
+	 data-blocking-confirm="@Localize("Backlog.Links.CloseAnyway").Text"
 	 data-closing-url="@Url.Action("ClosingComment")"
 	 data-closing-title="@Localize("ClosingComment.Title").Text"
 	 data-index-url="@Url.Action("Index")"
@@ -168,6 +173,21 @@
 			<div class="card">
 				<div class="card-body p-3">
 					@await Html.PartialAsync("_FormStatus", Model)
+				</div>
+			</div>
+			<div class="card mt-3 task-links-card" id="taskLinksCard"
+				 data-url="@Url.Action("Links", new { id = Model.Id })"
+				 data-task-id="@Model.Id"
+				 data-candidates-url="@Url.Action("LinkCandidates", new { id = Model.Id })"
+				 data-add-url="@Url.Action("AddLink")"
+				 data-remove-url="@Url.Action("RemoveLink")"
+				 data-label-search="@Localize("Backlog.Links.Search").Text"
+				 data-label-remove-confirm="@Localize("Backlog.Links.RemoveConfirm").Text">
+				<div class="card-header d-flex align-items-center py-2">
+					<span class="fw-semibold"><i class="fas fa-link me-2"></i>@Localize("Backlog.Links.Title")</span>
+				</div>
+				<div class="card-body p-3 task-links-body">
+					<span class="text-muted small"><i class="fas fa-spinner fa-spin me-1"></i>@Localize("Backlog.Code.Loading")</span>
 				</div>
 			</div>
 			<div class="card mt-3 task-code-card" id="taskCodeCard" data-url="@Url.Action("Code", new { id = Model.Id })"

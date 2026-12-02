@@ -36,6 +36,10 @@
                 @(string.IsNullOrWhiteSpace(card.AssigneeName) ? Localize("Board.Unassigned").Text : card.AssigneeName)
             </span>
             <span class="board-card__icons">
+                @if (card.OpenBlockers > 0)
+                {
+                    <span class="me-2 board-card__blocked" title="@string.Format(Localize("Backlog.Links.BlockedBy").Text, card.OpenBlockers)"><i class="fas fa-ban me-1"></i>@card.OpenBlockers</span>
+                }
                 @if (card.DueDate.HasValue)
                 {
                     <span class="me-2"><i class="far fa-calendar me-1"></i>@card.DueDate.Value.ToString("dd-MMM")</span>

@@ -47,6 +47,8 @@ public class BacklogItemGridModel : BaseModel
 
 	public List<string> BranchNames { get; set; } = [];
 
+	public int OpenBlockers { get; set; }
+
 	public string CreatedBy { get; set; }
 
 	public DateTime CreatedOn { get; set; }

@@ -35,4 +35,6 @@ public class BoardCardModel
     public int AttachmentCount { get; set; }
 
     public int SubTaskCount { get; set; }
+
+    public int OpenBlockers { get; set; }
 }

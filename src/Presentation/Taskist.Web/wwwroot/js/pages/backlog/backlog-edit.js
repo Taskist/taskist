@@ -11,6 +11,10 @@
         deleteUrl: $cfg.data("delete-url"),
         indexUrl: $cfg.data("index-url"),
         closingCheckUrl: $cfg.data("closing-check-url"),
+        blockingUrl: $cfg.data("blocking-url"),
+        blockingTitle: $cfg.data("blocking-title"),
+        blockingText: $cfg.data("blocking-text"),
+        blockingConfirm: $cfg.data("blocking-confirm"),
         closingUrl: $cfg.data("closing-url"),
         closingTitle: $cfg.data("closing-title") || "Closing Comment"
     };
@@ -96,12 +100,49 @@
             });
         },
 
+        blockingConfirmed: false,
+
+        confirmBlocking: function (statusVal, proceed) {
+            if (!cfg.blockingUrl) { proceed(); return; }
+
+            $.ajax({ url: cfg.blockingUrl, data: { id: cfg.id, status: statusVal }, dataType: "json" })
+                .done(function (r) {
+                    var tasks = (r && r.tasks) || [];
+                    if (tasks.length === 0) { proceed(); return; }
+
+                    var list = tasks.map(function (t) {
+                        return "<li>#" + t.id + " " + $("<div>").text(t.title).html() + "</li>";
+                    }).join("");
+                    $.confirm({
+                        title: cfg.blockingTitle,
+                        icon: "fas fa-triangle-exclamation",
+                        type: "orange",
+                        columnClass: "medium",
+                        content: "<p>" + $("<div>").text(cfg.blockingText).html() + "</p><ul class='mb-0'>" + list + "</ul>",
+                        buttons: {
+                            confirm: { text: cfg.blockingConfirm, btnClass: "btn-warning", action: proceed },
+                            cancel: { text: "Cancel" }
+                        }
+                    });
+                })
+                .fail(function () { proceed(); });
+        },
+
         save: function () {
             if (!this.hasChanges()) return;
             if (!$("#EditForm").valid()) return;
 
             var self = this;
             var names = Array.from(this.dirty);
+
+            if (this.dirty.has("StatusId") && !this.blockingConfirmed) {
+                this.confirmBlocking($('[name="StatusId"]').val(), function () {
+                    self.blockingConfirmed = true;
+                    self.save();
+                    self.blockingConfirmed = false;
+                });
+                return;
+            }
 
             if (this.dirty.has("StatusId")) {
                 var statusVal = $('[name="StatusId"]').val();

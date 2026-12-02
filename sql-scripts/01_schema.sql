@@ -2169,3 +2169,59 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201203222_AddBacklogLink'
+)
+BEGIN
+    CREATE TABLE [BacklogLink] (
+        [Id] int NOT NULL IDENTITY,
+        [SourceId] int NOT NULL,
+        [TargetId] int NOT NULL,
+        [LinkType] int NOT NULL,
+        [CreatedById] int NOT NULL,
+        [CreatedOn] datetime2 NOT NULL,
+        CONSTRAINT [PK_BacklogLink] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_BacklogLink_Backlog_SourceId] FOREIGN KEY ([SourceId]) REFERENCES [Backlog] ([Id]),
+        CONSTRAINT [FK_BacklogLink_Backlog_TargetId] FOREIGN KEY ([TargetId]) REFERENCES [Backlog] ([Id]),
+        CONSTRAINT [FK_BacklogLink_User_CreatedById] FOREIGN KEY ([CreatedById]) REFERENCES [User] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201203222_AddBacklogLink'
+)
+BEGIN
+    CREATE INDEX [IX_BacklogLink_CreatedById] ON [BacklogLink] ([CreatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201203222_AddBacklogLink'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_BacklogLink_SourceId_TargetId] ON [BacklogLink] ([SourceId], [TargetId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201203222_AddBacklogLink'
+)
+BEGIN
+    CREATE INDEX [IX_BacklogLink_TargetId_LinkType] ON [BacklogLink] ([TargetId], [LinkType]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201203222_AddBacklogLink'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261201203222_AddBacklogLink', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
