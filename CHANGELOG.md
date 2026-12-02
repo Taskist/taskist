@@ -6,6 +6,10 @@ Each release lists **Upgrade notes** when an install needs action beyond the ste
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+Better collaboration from the 1.2 roadmap: watchers, @mentions, task links and task templates, plus a security fix that closes cross-project access through several backlog actions. Upgrading from 1.1.0 is in place.
+
 ### Added
 
 - **Watch tasks** (Configuration → Work items → *Task watchers*, off by default): a Watch / Watching button with the watcher count and list in the task header, and a **Watching** filter (bell menu → *Tasks I'm watching*). The creator, developer and tester watch a task automatically, as does anyone who comments on it; anyone can unwatch, and that choice sticks. Watchers get an in-app notification when the status, developer/tester or comments change, including changes from Git merge requests, bulk updates and issue sync, but never for their own changes. Members who can no longer see the task stop receiving them. *E-mail watchers* also sends them by e-mail. ([#15](https://github.com/Taskist/taskist/issues/15))
@@ -25,10 +29,12 @@ Each release lists **Upgrade notes** when an install needs action beyond the ste
 
 ### Upgrade notes
 
-- New additive migration `AddBacklogWatcher` (table `BacklogWatcher`), applied automatically by Docker; manual installs run `dotnet ef database update` or the regenerated `sql-scripts/01_schema.sql`. Re-run `sql-scripts/03_locale.sql` for the new labels.
-- New additive migration `AddBacklogLink` (table `BacklogLink`) for task links, applied the same way.
-- New additive migration `AddTaskTemplate` (table `TaskTemplate`). Re-run `sql-scripts/02_defaults.sql` (Docker does this) for the *Manage Task Template* permission (System Administrator), the **Task Templates** menu entry and the three inactive starter templates.
-- Re-run `sql-scripts/02_defaults.sql` to add the inactive **Mentioned** e-mail template (Docker does this automatically). Existing project chat channels don't receive the new **Mention** event until it is ticked on the project's Notifications tab.
+- New additive migrations, all applied automatically by Docker; manual installs run `dotnet ef database update` or the regenerated `sql-scripts/01_schema.sql`:
+  - `AddBacklogWatcher`: new table `BacklogWatcher` (watchers).
+  - `AddBacklogLink`: new table `BacklogLink` (task links).
+  - `AddTaskTemplate`: new table `TaskTemplate` (task templates).
+- Re-run `sql-scripts/02_defaults.sql` and `sql-scripts/03_locale.sql` (the Docker migrate container does this on every upgrade while `SEED_DATA=true`, the default). They add the *Manage Task Template* permission (System Administrator) and the **Task Templates** menu entry, the inactive **Mentioned** e-mail template and three inactive starter task templates, and the new labels. Existing rows are never changed.
+- Nothing new switches itself on: task watchers are off until enabled under Configuration → Work items, the mention e-mail and starter templates are inactive, and existing project chat channels don't receive the new **Mention** event until it is ticked on the project's Notifications tab. @mention notifications in the app are on, as they only reach people who can already see the task.
 
 ## [1.1.0] - 2026-11-16
 

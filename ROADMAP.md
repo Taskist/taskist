@@ -8,9 +8,9 @@ Each release has a [milestone](https://github.com/Taskist/taskist/milestones). I
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
-| **1.1** | Sign in with your company account | Single sign-on (OpenID Connect), two-factor sign-in, keyboard shortcuts |
-| **1.2** | Better collaboration | @mentions, watchers, task templates, task links |
-| **1.3** | Bring your history with you | Import wizard for CSV/Excel, Jira, Redmine, Trello and Azure DevOps |
+| **1.1** (released) | Sign in with your company account | Single sign-on (OpenID Connect), two-factor sign-in |
+| **1.2** (released) | Better collaboration | @mentions, watchers, task templates, task links |
+| **1.3** | Bring your history with you | Import wizard for CSV/Excel, Jira, Redmine, Trello and Azure DevOps; keyboard shortcuts |
 | **1.4** | Build on Taskist | REST API with personal access tokens, due-date reminders |
 | **1.5** | Plan sprints | Estimates and time logging, sprints and burndown (per project) |
 | **2.0** | Runs on PostgreSQL | PostgreSQL as an alternative to SQL Server |
@@ -23,16 +23,15 @@ Each release has a [milestone](https://github.com/Taskist/taskist/milestones). I
 - **Translatable.** Every label is a translation key.
 - **Security first.** Anything touching sign-in, tokens or outside URLs is documented in [SECURITY.md](SECURITY.md) and covered by tests.
 
-## 1.1: Sign in with your company account
+## 1.1: Sign in with your company account (released in 1.1.0)
 
 - **Single sign-on (OpenID Connect).** Works with Keycloak, Authentik, Microsoft Entra ID, Google, Okta and GitLab/GitHub.
   - By default, only existing users can sign in this way, matched by verified e-mail. Creating accounts on first sign-in is optional; new accounts get the *Registered* role only.
   - Optional mapping from identity-provider groups to Taskist roles.
   - The local administrator login always stays available, so a broken identity provider can't lock you out.
 - **Two-factor sign-in.** Authenticator-app codes and recovery codes for local accounts; administrators can be required to use it.
-- **Keyboard shortcuts and quick-add.** Create a task, search and move between pages without the mouse. Press `?` for the list.
 
-## 1.2: Better collaboration
+## 1.2: Better collaboration (released in 1.2.0)
 
 - **@mentions** in comments notify the person straight away. Only project members can be mentioned.
 - **Watchers.** Follow any task to hear about status changes, comments and reassignment. You follow tasks you create, comment on or are mentioned in automatically.
@@ -44,6 +43,7 @@ Each release has a [milestone](https://github.com/Taskist/taskist/milestones). I
 - **Import wizard.** Upload a CSV or Excel file, map its columns to Taskist fields, preview any errors, then import in the background. Importing the same file again doesn't create duplicates.
 - **Ready-made mappings** for Jira, Redmine, Trello and Azure DevOps exports. New mappings are data files, so they're easy to contribute.
 - GitHub and GitLab issues can already be imported with [issue sync](docs/git-integration.md).
+- **Keyboard shortcuts and quick-add** (moved from 1.1). Create a task, search and move between pages without the mouse. Press `?` for the list. A good first issue: see [#13](https://github.com/Taskist/taskist/issues/13).
 
 ## 1.4: Build on Taskist
 
