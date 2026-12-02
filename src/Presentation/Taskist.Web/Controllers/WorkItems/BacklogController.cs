@@ -72,6 +72,7 @@ public class BacklogController : BaseController
     protected readonly IBacklogWatcherService _backlogWatcherService;
     protected readonly IMentionService _mentionService;
     protected readonly ITaskLinkService _taskLinkService;
+    protected readonly ITaskTemplateService _taskTemplateService;
 
     private const int BulkMoveLimit = 100;
 
@@ -114,9 +115,11 @@ public class BacklogController : BaseController
             IUploadTokenService uploadTokenService,
             IBacklogWatcherService backlogWatcherService,
             IMentionService mentionService,
-            ITaskLinkService taskLinkService)
+            ITaskLinkService taskLinkService,
+            ITaskTemplateService taskTemplateService)
     {
         _taskLinkService = taskLinkService;
+        _taskTemplateService = taskTemplateService;
         _uploadTokenService = uploadTokenService;
         _backlogWatcherService = backlogWatcherService;
         _mentionService = mentionService;
@@ -831,6 +834,32 @@ public class BacklogController : BaseController
             commenton = DateTime.Now.ToString("dd-MM-yyyy hh:mm"),
             html = MentionText.ToHtml(comment, names)
         });
+    }
+
+    #endregion
+
+    #region Actions For Templates
+
+    [CheckPermission(nameof(PermissionProvider.ManageBacklog))]
+    public async Task<IActionResult> Templates(int project)
+    {
+        var access = await GetProjectAccess(project);
+        if (project <= 0 || (!access.CanReport && !access.CanEdit && !access.CanClose))
+            return Json(Array.Empty<object>());
+
+        var templates = await _taskTemplateService.GetAvailableAsync(project);
+
+        return Json(templates.Select(t => new
+        {
+            id = t.Id,
+            name = t.Name,
+            taskTypeId = t.TaskTypeId,
+            description = t.Description ?? string.Empty,
+            severityId = t.SeverityId,
+            moduleId = t.ProjectId == project ? t.ModuleId : null,
+            tagIds = TaskTemplateRules.ParseTagIds(t.DefaultTagIds),
+            projectSpecific = t.ProjectId != null
+        }));
     }
 
     #endregion

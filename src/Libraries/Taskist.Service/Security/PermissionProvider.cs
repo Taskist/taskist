@@ -32,6 +32,7 @@ public class PermissionProvider : IPermissionProvider
     public static readonly UserRolePermission ManageSeverity = new() { Name = "Manage Severity", SystemName = "ManageSeverity", RoleGroup = "Configuration", SystemDefined = true };
     public static readonly UserRolePermission ManageStatus = new() { Name = "Manage Status", SystemName = "ManageStatus", RoleGroup = "Configuration", SystemDefined = true };
     public static readonly UserRolePermission ManageTaskType = new() { Name = "Manage Task Type", SystemName = "ManageTaskType", RoleGroup = "Configuration", SystemDefined = true };
+    public static readonly UserRolePermission ManageTaskTemplate = new() { Name = "Manage Task Template", SystemName = "ManageTaskTemplate", RoleGroup = "Configuration", SystemDefined = true };
     public static readonly UserRolePermission ManageTags = new() { Name = "Manage Tags", SystemName = "ManageTags", RoleGroup = "Configuration", SystemDefined = true };
     public static readonly UserRolePermission ManageAnnouncement = new() { Name = "Manage Announcement", SystemName = "ManageAnnouncement", RoleGroup = "Configuration", SystemDefined = true };
     public static readonly UserRolePermission ManageModule = new() { Name = "Manage Module", SystemName = "ManageModule", RoleGroup = "Configuration", SystemDefined = true };
