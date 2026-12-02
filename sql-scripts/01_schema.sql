@@ -2225,3 +2225,72 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202074913_AddTaskTemplate'
+)
+BEGIN
+    CREATE TABLE [TaskTemplate] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(100) NOT NULL,
+        [TaskTypeId] int NOT NULL,
+        [Description] nvarchar(max) NULL,
+        [SeverityId] int NULL,
+        [ModuleId] int NULL,
+        [DefaultTagIds] nvarchar(500) NULL,
+        [ProjectId] int NULL,
+        [Active] bit NOT NULL,
+        [Deleted] bit NOT NULL,
+        CONSTRAINT [PK_TaskTemplate] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_TaskTemplate_Module_ModuleId] FOREIGN KEY ([ModuleId]) REFERENCES [Module] ([Id]),
+        CONSTRAINT [FK_TaskTemplate_Project_ProjectId] FOREIGN KEY ([ProjectId]) REFERENCES [Project] ([Id]),
+        CONSTRAINT [FK_TaskTemplate_Severity_SeverityId] FOREIGN KEY ([SeverityId]) REFERENCES [Severity] ([Id]),
+        CONSTRAINT [FK_TaskTemplate_TaskType_TaskTypeId] FOREIGN KEY ([TaskTypeId]) REFERENCES [TaskType] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202074913_AddTaskTemplate'
+)
+BEGIN
+    CREATE INDEX [IX_TaskTemplate_ModuleId] ON [TaskTemplate] ([ModuleId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202074913_AddTaskTemplate'
+)
+BEGIN
+    CREATE INDEX [IX_TaskTemplate_ProjectId_TaskTypeId] ON [TaskTemplate] ([ProjectId], [TaskTypeId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202074913_AddTaskTemplate'
+)
+BEGIN
+    CREATE INDEX [IX_TaskTemplate_SeverityId] ON [TaskTemplate] ([SeverityId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202074913_AddTaskTemplate'
+)
+BEGIN
+    CREATE INDEX [IX_TaskTemplate_TaskTypeId] ON [TaskTemplate] ([TaskTypeId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202074913_AddTaskTemplate'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261202074913_AddTaskTemplate', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
