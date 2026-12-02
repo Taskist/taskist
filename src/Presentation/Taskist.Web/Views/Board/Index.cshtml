@@ -45,6 +45,10 @@ else
          data-cards-url="@Url.Action("Cards")"
          data-update-url="@Url.Action("UpdateStatus", "Backlog")"
          data-closing-check-url="@Url.Action("GetClosingCommentStatus", "Backlog")"
+         data-blocking-url="@Url.Action("BlockingWarning", "Backlog")"
+         data-blocking-title="@Localize("Backlog.Links.CloseWarningTitle").Text"
+         data-blocking-text="@Localize("Backlog.Links.CloseWarning").Text"
+         data-blocking-confirm="@Localize("Backlog.Links.CloseAnyway").Text"
          data-closing-url="@Url.Action("ClosingComment", "Backlog")"
          data-closing-label="@Localize("Board.ClosingComment").Text"
          data-edit-url="@Url.Action("Edit", "Backlog")">

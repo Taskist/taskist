@@ -242,3 +242,8 @@
 .board-card.ui-sortable-helper {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
+
+.board-card__blocked {
+    color: #dc2626;
+    font-weight: 600;
+}
