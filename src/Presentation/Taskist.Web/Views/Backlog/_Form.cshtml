@@ -21,6 +21,24 @@
     </div>
 </div>
 <partial name="_CustomFieldSlot" model="Model.CustomFieldLayout.For(BacklogFormSlot.MainAfterTitle)" />
+@if (Model.Id <= 0)
+{
+    <div class="row task-template-row d-none" id="taskTemplatePicker"
+         data-url="@Url.Action("Templates")"
+         data-project="@Model.ProjectId"
+         data-label-none="@Localize("Backlog.Template.None").Text"
+         data-label-replace-title="@Localize("Backlog.Template.ReplaceTitle").Text"
+         data-label-replace-text="@Localize("Backlog.Template.ReplaceText").Text"
+         data-label-replace="@Localize("Backlog.Template.Replace").Text"
+         data-label-keep="@Localize("Backlog.Template.Keep").Text">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label" for="TaskTemplatePicker">@Localize("Backlog.Template.Label")</label>
+                <select id="TaskTemplatePicker" class="form-select form-select-sm"></select>
+            </div>
+        </div>
+    </div>
+}
 <div class="row">
     <div class="col-md-12">
         <ul class="nav nav-tabs mb-3" id="myTab" role="tablist">

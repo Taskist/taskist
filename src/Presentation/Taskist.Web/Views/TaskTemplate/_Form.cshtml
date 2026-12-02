@@ -1,0 +1,56 @@
+@model TaskTemplateModel
+<input type="hidden" asp-for="Id" />
+<div asp-validation-summary="All" class="text-danger"></div>
+<div class="row">
+    <div class="col-md-6">
+        <div class="mb-3">
+            <label class="form-label" for="Name">@Localize("TaskTemplateModel.Name")</label>
+            <input asp-for="Name" id="Name" class="form-control form-control-maxlength" autocomplete="off" maxlength="100" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="mb-3">
+            <label class="form-label" for="TaskTypeId">@Localize("TaskTemplateModel.TaskType")</label>
+            <select id="TaskTypeId" name="TaskTypeId" asp-items="Model.AvailableTaskTypes" class="form-select select2"></select>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="mb-3">
+            <label class="form-label" for="ProjectId">@Localize("TaskTemplateModel.Project")</label>
+            <select id="ProjectId" name="ProjectId" asp-items="Model.AvailableProjects" class="form-select select2 task-template-project"
+                    data-modules-url="@Url.Action("GetModules", "Backlog")" aria-describedby="taskTemplateProjectHint"></select>
+            <div class="form-text" id="taskTemplateProjectHint">@Localize("TaskTemplateModel.Project.Hint")</div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-3">
+        <div class="mb-3">
+            <label class="form-label" for="SeverityId">@Localize("TaskTemplateModel.Severity")</label>
+            <select id="SeverityId" name="SeverityId" asp-items="Model.AvailableSeverities" class="form-select select2"></select>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="mb-3">
+            <label class="form-label" for="ModuleId">@Localize("TaskTemplateModel.Module")</label>
+            <select id="ModuleId" name="ModuleId" asp-items="Model.AvailableModules" class="form-select select2 task-template-module" aria-describedby="taskTemplateModuleHint"></select>
+            <div class="form-text" id="taskTemplateModuleHint">@Localize("TaskTemplateModel.Module.Hint")</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="mb-3">
+            <label class="form-label" for="TagIds">@Localize("TaskTemplateModel.Tags")</label>
+            <select id="TagIds" name="TagIds" asp-items="Model.AvailableTags" class="form-select select2" multiple="multiple"></select>
+        </div>
+    </div>
+</div>
+<div class="mb-3">
+    <label class="form-label" for="tplDescription">@Localize("TaskTemplateModel.Description")</label>
+    <textarea id="tplDescription" name="Description" class="form-control" aria-describedby="taskTemplateDescriptionHint">@Model.Description</textarea>
+    <div class="form-text" id="taskTemplateDescriptionHint">@Localize("TaskTemplateModel.Description.Hint")</div>
+</div>
+<div class="form-check">
+    <input class="form-check-input" type="checkbox" id="Active" name="Active" value="true" checked="@(Model.Active == true)" />
+    <label class="form-check-label" for="Active">@Localize("TaskTemplateModel.Active")</label>
+</div>
