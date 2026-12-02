@@ -1,0 +1,41 @@
+@model TaskLinksModel
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="text-muted small task-links-empty">@Localize("Backlog.Links.None")</div>
+}
+else
+{
+    <ul class="task-links-list">
+        @foreach (var row in Model.Rows)
+        {
+            <li class="task-link @(row.BlocksThisTask ? "task-link--blocking" : "") @(row.IsOpen ? "" : "task-link--closed")">
+                <span class="task-link__relation">@Localize($"TaskLink.Relation.{row.Relation}")</span>
+                <a class="task-link__task" href="@Url.Action("Edit", new { id = row.OtherId })" title="@row.OtherTitle">#@row.OtherId @row.OtherTitle</a>
+                @if (!string.IsNullOrEmpty(row.StatusName))
+                {
+                    <span class="badge task-link__status" style="background:@row.StatusColor;color:@row.StatusTextColor;">@row.StatusName</span>
+                }
+                <button type="button" class="btn btn-sm btn-link p-0 ms-auto task-link-remove" data-link-id="@row.LinkId"
+                        title="@Localize("Backlog.Links.Remove").Text" aria-label="@Localize("Backlog.Links.Remove").Text">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </li>
+        }
+    </ul>
+}
+
+<div class="task-links-add mt-2">
+    <label class="visually-hidden" for="taskLinkRelation">@Localize("Backlog.Links.Relation")</label>
+    <select id="taskLinkRelation" class="form-select form-select-sm task-link-relation">
+        @foreach (var relation in Enum.GetValues<Taskist.Core.Enums.TaskLinkRelation>())
+        {
+            <option value="@((int)relation)">@Localize($"TaskLink.Relation.{relation}")</option>
+        }
+    </select>
+    <label class="visually-hidden" for="taskLinkTarget">@Localize("Backlog.Links.Search")</label>
+    <select id="taskLinkTarget" class="form-select form-select-sm task-link-target"></select>
+    <button type="button" class="btn btn-sm btn-primary task-link-add" disabled>
+        <i class="fas fa-link me-1"></i>@Localize("Backlog.Links.Add")
+    </button>
+</div>

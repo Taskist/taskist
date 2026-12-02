@@ -351,6 +351,10 @@
 					let titleIcons = [];
 					const iconCount = n => n > 1 ? `<span class="dt-title-icon__count">${n}</span>` : '';
 
+					if (row.OpenBlockers > 0) {
+						titleIcons.push(`<a href="@Url.Action("Edit")/${row.Id}#taskLinksCard" class="dt-title-icon dt-title-icon--blocked" title="${'@Localize("Backlog.Links.BlockedBy").Text'.replace('{0}', row.OpenBlockers)}"><i class="fas fa-ban"></i>${iconCount(row.OpenBlockers)}</a>`);
+					}
+
 					if (row.BranchNames && row.BranchNames.length) {
 						titleIcons.push(`<a href="@Url.Action("Edit")/${row.Id}#taskCodeCard" class="dt-title-icon dt-title-icon--branch" title="@Localize("BacklogGrid.Icon.Branch").Text: ${stEsc(row.BranchNames.join(', '))}"><i class="fas fa-code-branch"></i>${iconCount(row.BranchNames.length)}</a>`);
 					}

@@ -535,6 +535,8 @@ tr.subtask-open .subtask-toggle { color: #1cc7c9; }
 .dt-title-icon__count { font-size: .72rem; font-weight: 700; }
 .dt-title-icon--branch { color: #6366f1; }
 .dt-title-icon--branch:hover { color: #4338ca; background: #eef2ff; }
+.dt-title-icon--blocked { color: #dc2626; }
+.dt-title-icon--blocked:hover { color: #b91c1c; background: #fef2f2; }
 .dt-title-icon--closing { color: #d97706; }
 .dt-title-icon--closing:hover { color: #b45309; background: #fffbeb; }
 .dt-title-icon--files { color: #64748b; }
