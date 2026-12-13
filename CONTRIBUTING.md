@@ -9,7 +9,7 @@ We welcome and appreciate all contributions to **Taskist** — bug fixes, featur
 Other ways to help:
 
 - Answer questions in [GitHub Discussions](https://github.com/Taskist/taskist/discussions/categories/q-a)
-- Improve the [documentation](https://docs.taskist.org)
+- Improve the [documentation](docs/) and the [README](README.md)
 - Spread the word — write about Taskist or link to it
 
 Found a vulnerability? Please **do not** open a public issue or pull request. Follow [SECURITY.md](SECURITY.md) to report it privately.

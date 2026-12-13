@@ -12,7 +12,7 @@ Backlog · Board · Releases · Code reviews · Wiki — self-hosted on .NET and
 [![GitHub Discussions](https://img.shields.io/github/discussions/taskist/taskist?logo=github)](https://github.com/Taskist/taskist/discussions)
 [![Stars](https://img.shields.io/github/stars/taskist/taskist?style=social)](https://github.com/Taskist/taskist/stargazers)
 
-**[Live demo](https://demo.taskist.org)** · **[Documentation](https://docs.taskist.org)** · **[Quick start](#-quick-start)** · **[Changelog](CHANGELOG.md)** · **[Discussions](https://github.com/Taskist/taskist/discussions)**
+**[Website](https://taskist.github.io)** · **[Quick start](#-quick-start)** · **[Documentation](docs/)** · **[Changelog](CHANGELOG.md)** · **[Discussions](https://github.com/Taskist/taskist/discussions)**
 
 <br>
 
@@ -223,7 +223,7 @@ Before going live: serve over HTTPS, change the seeded admin password, use a lea
 | 🗺 **Roadmap** | [ROADMAP.md](ROADMAP.md) — what's planned for 1.1 to 2.0 |
 | 🐛 **Bugs** | [Open an issue](https://github.com/Taskist/taskist/issues/new/choose) |
 | 🛠 **Code** | [CONTRIBUTING.md](CONTRIBUTING.md) — setup, conventions and what CI checks |
-| 📖 **Docs** | [docs.taskist.org](https://docs.taskist.org) · [Git integration](docs/git-integration.md) |
+| 📖 **Docs** | [Git integration](docs/git-integration.md) · [Single sign-on](docs/sso.md) · [Two-factor sign-in](docs/two-factor.md) · [Upgrading](UPGRADING.md) |
 
 By participating, you agree to uphold our [Code of Conduct](CODE_OF_CONDUCT.md).
 

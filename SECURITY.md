@@ -41,7 +41,6 @@ In scope:
 
 Out of scope:
 
-- The demo site at `demo.taskist.org` — please do not run automated scanners or destructive tests against it
 - Vulnerabilities in third-party dependencies that already have a public advisory (please report those upstream, though we welcome a heads-up)
 - Issues that require an already-compromised host or physical access
 - Missing hardening headers with no demonstrated impact
