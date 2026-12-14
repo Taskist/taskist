@@ -1,0 +1,73 @@
+@model ImportUploadModel
+@{
+    ViewData["Title"] = Localize("Import.Title");
+}
+
+@section PageStyles {
+    <link rel="stylesheet" href="~/css/pages/import.css" asp-append-version="true" />
+}
+
+<partial name="_Steps" model="new ImportStepsModel { Current = 1 }" />
+
+<div class="card import-card">
+    @if (Model.AvailableProjects.Count == 0)
+    {
+        <div class="card-body">
+            <wp-empty-state icon="fas fa-folder-open" heading="@Localize("EmptyState.NoProject.Title").Text" text="@Localize("EmptyState.NoProject.Text").Text"
+                            action-text="@Localize("EmptyState.NoProject.Action").Text" action-url="@Url.Action("Create", "Project")" action-permission="ManageProject"></wp-empty-state>
+        </div>
+    }
+    else
+    {
+        <form asp-action="Upload" method="post" enctype="multipart/form-data" class="js-import-upload">
+            <div class="card-body">
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div class="alert alert-danger" role="alert"><i class="fas fa-exclamation-circle me-1" aria-hidden="true"></i>@Model.ErrorMessage</div>
+                }
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="mb-3">
+                            <label class="form-label" for="importProject">@Localize("Import.Upload.Project")</label>
+                            <select id="importProject" name="projectId" asp-items="Model.AvailableProjects" class="form-select select2" aria-describedby="importProjectHint"></select>
+                            <div class="form-text" id="importProjectHint">@Localize("Import.Upload.Project.Hint")</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="importFile">@Localize("Import.Upload.File")</label>
+                            <label class="import-drop" for="importFile">
+                                <i class="fas fa-cloud-upload-alt import-drop__icon" aria-hidden="true"></i>
+                                <span class="import-drop__title">@Localize("Import.Upload.Drop")</span>
+                                <span class="import-drop__name" data-empty="@Localize("Import.Upload.NoFile").Text">@Localize("Import.Upload.NoFile")</span>
+                            </label>
+                            <input type="file" id="importFile" name="file" class="visually-hidden" accept=".csv,.tsv,.txt,.xlsx,.json" required
+                                   data-max-bytes="@((Model.MaxFileMegabytes ?? 10) * 1024L * 1024L)" data-too-large="@Localize("Import.Error.FileTooLarge").Text"
+                                   aria-describedby="importFileHint" />
+                            <div class="form-text" id="importFileHint">@string.Format(Localize("Import.Upload.File.Hint").Text, Model.MaxFileMegabytes, Model.MaxRows)</div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="import-sources">
+                            <h6 class="import-sources__title">@Localize("Import.Upload.Sources")</h6>
+                            <ul class="import-sources__list">
+                                @foreach (var preset in Model.Presets)
+                                {
+                                    <li><i class="fas fa-check-circle" aria-hidden="true"></i>@preset</li>
+                                }
+                                <li><i class="fas fa-check-circle" aria-hidden="true"></i>@Localize("Import.Upload.AnyCsv")</li>
+                            </ul>
+                            <p class="small text-body-secondary mb-0">@Localize("Import.Upload.Safe")</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-between">
+                <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>@Localize("Button.Back")</a>
+                <button type="submit" class="btn btn-primary">@Localize("Import.Upload.Next")<i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></button>
+            </div>
+        </form>
+    }
+</div>
+
+@section PageScripts {
+    <script src="~/js/pages/import/import-wizard.js" asp-append-version="true"></script>
+}

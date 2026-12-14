@@ -1,0 +1,78 @@
+@model ImportHistoryModel
+@{
+    ViewData["Title"] = Localize("Import.Title");
+}
+
+@section PageStyles {
+    <link rel="stylesheet" href="~/css/pages/import.css" asp-append-version="true" />
+}
+
+<div class="card">
+    <div class="card-header d-flex align-items-center gap-2 flex-wrap">
+        <h5 class="mb-0 me-auto">@Localize("Import.History.Title")</h5>
+        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Template")"><i class="fas fa-download me-1" aria-hidden="true"></i>@Localize("Import.Template")</a>
+        <a class="btn btn-primary btn-sm" href="@Url.Action("Upload")"><i class="fas fa-file-import me-1" aria-hidden="true"></i>@Localize("Import.New")</a>
+    </div>
+    <div class="card-body">
+        @if (Model.Rows.Count == 0)
+        {
+            <wp-empty-state icon="fas fa-file-import" heading="@Localize("Import.Empty.Title").Text" text="@Localize("Import.Empty.Text").Text"
+                            action-text="@Localize("Import.New").Text" action-url="@Url.Action("Upload")" action-icon="fas fa-file-import"
+                            secondary-text="@Localize("Import.Template").Text" secondary-url="@Url.Action("Template")">
+                <ol class="wp-empty__steps">
+                    <li>@Localize("Import.Empty.Step1")</li>
+                    <li>@Localize("Import.Empty.Step2")</li>
+                    <li>@Localize("Import.Empty.Step3")</li>
+                </ol>
+            </wp-empty-state>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle import-history">
+                    <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">@Localize("Import.History.File")</th>
+                            <th scope="col">@Localize("Import.History.Project")</th>
+                            <th scope="col">@Localize("Import.History.Status")</th>
+                            <th scope="col" class="text-end">@Localize("Import.History.Rows")</th>
+                            <th scope="col" class="text-end">@Localize("Import.History.Created")</th>
+                            <th scope="col" class="text-end">@Localize("Import.History.Errors")</th>
+                            @if (Model.ShowAll)
+                            {
+                                <th scope="col">@Localize("Import.History.By")</th>
+                            }
+                            <th scope="col">@Localize("Import.History.On")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                <td>@row.Id</td>
+                                <td>
+                                    <a href="@row.Url" class="fw-semibold">@row.FileName</a>
+                                    @if (!string.IsNullOrEmpty(row.SourceName))
+                                    {
+                                        <div class="small text-body-secondary">@row.SourceName</div>
+                                    }
+                                </td>
+                                <td>@row.ProjectName</td>
+                                <td><span class="import-status import-status--@row.Status">@row.StatusText</span></td>
+                                <td class="text-end">@row.TotalRows</td>
+                                <td class="text-end">@row.CreatedCount</td>
+                                <td class="text-end">@row.ErrorCount</td>
+                                @if (Model.ShowAll)
+                                {
+                                    <td>@row.CreatedBy</td>
+                                }
+                                <td class="text-nowrap">@row.CreatedOn.ToString("dd-MMM-yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

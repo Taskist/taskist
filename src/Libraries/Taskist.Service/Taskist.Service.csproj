@@ -10,10 +10,15 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <PackageReference Include="ClosedXML" Version="0.105.0" />
 	  <PackageReference Include="HtmlSanitizer" Version="9.2.1039" />
 	  <PackageReference Include="Markdig" Version="0.41.3" />
 	  <PackageReference Include="RestSharp" Version="114.0.0" />
 	  <PackageReference Include="ReverseMarkdown" Version="4.6.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="Import\Presets\*.json" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -34,6 +34,7 @@ builder.Services
 	.AddBackgroundJobs(builder.Configuration, startServer: !builder.Environment.IsDevelopment());
 
 builder.Services.AddSingleton(new Taskist.Core.Configuration.BackgroundJobMode { ServerEnabled = !builder.Environment.IsDevelopment() });
+builder.Services.AddSingleton((builder.Configuration.GetSection(Taskist.Core.Configuration.ImportOptions.SectionName).Get<Taskist.Core.Configuration.ImportOptions>() ?? new Taskist.Core.Configuration.ImportOptions()).Normalize());
 
 var app = builder.Build();
 
@@ -49,6 +50,7 @@ if (!app.Environment.IsDevelopment())
 {
 	RecurringJobScheduler.RegisterLogPurge();
 	RecurringJobScheduler.RegisterGitJobs();
+	RecurringJobScheduler.RegisterImportJobs();
 }
 
 await app.RunAsync();

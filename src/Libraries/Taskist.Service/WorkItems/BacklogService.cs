@@ -803,6 +803,32 @@ public class BacklogService : IBacklogService
         }
     }
 
+    public async Task InsertImportedAsync(Backlog entity, string historyHtml)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+
+        entity.Code = Guid.NewGuid();
+        entity.Parent = null;
+        await _backlogRepository.InsertAsync(entity);
+
+        await _backlogCommentRepository.InsertAsync(new BacklogComment
+        {
+            BacklogId = entity.Id,
+            CreatedById = entity.CreatedById,
+            CreatedOn = DateTime.UtcNow,
+            Comment = historyHtml,
+            SystemComment = true
+        });
+
+        await _backlogStatusLogRepository.InsertAsync(new BacklogStatusLog
+        {
+            BacklogId = entity.Id,
+            StatusId = entity.StatusId,
+            CreatedById = entity.CreatedById,
+            CreatedOn = entity.CreatedOn
+        });
+    }
+
     public async Task UpdateAsync(Backlog entity)
     {
 

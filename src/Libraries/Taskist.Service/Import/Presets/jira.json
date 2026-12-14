@@ -1,0 +1,112 @@
+{
+  "name": "jira",
+  "displayName": "Jira (CSV export)",
+  "source": "jira",
+  "fileType": "table",
+  "detect": [
+    "Issue key",
+    "Summary",
+    "Issue Type"
+  ],
+  "dateFormat": "dd/MMM/yy h:mm tt",
+  "columns": {
+    "Issue key": {
+      "field": "ExternalKey"
+    },
+    "Summary": {
+      "field": "Title"
+    },
+    "Description": {
+      "field": "Description",
+      "format": "JiraWiki"
+    },
+    "Issue Type": {
+      "field": "TaskType"
+    },
+    "Priority": {
+      "field": "Severity"
+    },
+    "Status": {
+      "field": "Status"
+    },
+    "Assignee": {
+      "field": "Assignee"
+    },
+    "Labels": {
+      "field": "Tags",
+      "separator": " "
+    },
+    "Component/s": {
+      "field": "Module"
+    },
+    "Components": {
+      "field": "Module"
+    },
+    "Fix Version/s": {
+      "field": "Release"
+    },
+    "Fix versions": {
+      "field": "Release"
+    },
+    "Created": {
+      "field": "CreatedOn"
+    },
+    "Due Date": {
+      "field": "DueDate"
+    },
+    "Due date": {
+      "field": "DueDate"
+    },
+    "Start date": {
+      "field": "PlannedStartDate"
+    },
+    "Parent": {
+      "field": "Parent"
+    },
+    "Parent id": {
+      "field": "Parent"
+    },
+    "Parent key": {
+      "field": "Parent"
+    },
+    "Resolution": {
+      "field": "Resolution"
+    },
+    "Comment": {
+      "field": "Comments",
+      "pattern": "dated"
+    }
+  },
+  "values": {
+    "TaskType": {
+      "Bug": "Bug",
+      "Story": "Change Request",
+      "Improvement": "Change Request",
+      "New Feature": "Change Request",
+      "Task": "To Do",
+      "Sub-task": "To Do",
+      "Subtask": "To Do"
+    },
+    "Severity": {
+      "Highest": "Critical",
+      "Blocker": "Show Stopper",
+      "High": "Major",
+      "Critical": "Critical",
+      "Medium": "Major",
+      "Major": "Major",
+      "Low": "Minor",
+      "Lowest": "Minor",
+      "Minor": "Minor",
+      "Trivial": "Minor"
+    },
+    "Status": {
+      "To Do": "New",
+      "Open": "New",
+      "Backlog": "New",
+      "In Progress": "In Progress",
+      "Done": "Resolved",
+      "Closed": "Closed",
+      "Resolved": "Resolved"
+    }
+  }
+}

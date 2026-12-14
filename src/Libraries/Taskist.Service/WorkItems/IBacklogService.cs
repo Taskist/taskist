@@ -122,6 +122,8 @@ public interface IBacklogService
 
     Task InsertAsync(Backlog entity, List<int> documentIds);
 
+    Task InsertImportedAsync(Backlog entity, string historyHtml);
+
     Task UpdateAsync(Backlog entity);
 
     Task<string> UpdateAsync(int id, string property, string value);

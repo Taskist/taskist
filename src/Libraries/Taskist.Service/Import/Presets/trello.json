@@ -1,0 +1,59 @@
+{
+  "name": "trello",
+  "displayName": "Trello (board JSON export)",
+  "source": "trello",
+  "fileType": "trello",
+  "detect": [
+    "Card ID",
+    "Card URL",
+    "Title",
+    "List"
+  ],
+  "columns": {
+    "Card ID": {
+      "field": "ExternalKey"
+    },
+    "Card URL": {
+      "field": "ExternalUrl"
+    },
+    "Title": {
+      "field": "Title"
+    },
+    "Description": {
+      "field": "Description",
+      "format": "Markdown"
+    },
+    "List": {
+      "field": "Status"
+    },
+    "Labels": {
+      "field": "Tags",
+      "separator": ","
+    },
+    "Member": {
+      "field": "Assignee"
+    },
+    "Due date": {
+      "field": "DueDate"
+    },
+    "Start date": {
+      "field": "PlannedStartDate"
+    },
+    "Created": {
+      "field": "CreatedOn"
+    },
+    "Comment": {
+      "field": "Comments",
+      "pattern": "dated"
+    }
+  },
+  "values": {
+    "Status": {
+      "To Do": "New",
+      "Backlog": "New",
+      "Doing": "In Progress",
+      "In Progress": "In Progress",
+      "Done": "Resolved"
+    }
+  }
+}

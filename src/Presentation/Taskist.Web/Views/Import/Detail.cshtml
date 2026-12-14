@@ -1,0 +1,91 @@
+@model ImportDetailModel
+@{
+    ViewData["Title"] = Localize("Import.Title");
+    var percent = Model.Batch.TotalRows == 0 ? 0 : Math.Min(100, Model.ProcessedRows * 100 / Model.Batch.TotalRows);
+}
+
+@section PageStyles {
+    <link rel="stylesheet" href="~/css/pages/import.css" asp-append-version="true" />
+}
+
+<partial name="_Steps" model="new ImportStepsModel { Current = 5 }" />
+
+<div class="card import-card">
+    <div class="card-header d-flex align-items-center gap-2 flex-wrap">
+        <div class="me-auto"><partial name="_BatchHeader" model="Model.Batch" /></div>
+        <span class="import-status import-status--@Model.Status js-import-status-text">@Model.StatusText</span>
+    </div>
+    <div class="card-body js-import-detail" data-active="@(Model.Active ? "true" : "false")" data-status-url="@Url.Action("Status", new { id = Model.Batch.Id })">
+        @if (Model.Active)
+        {
+            <p class="text-body-secondary">@Localize("Import.Detail.Running")</p>
+        }
+        <div class="progress import-progress mb-3" role="progressbar" aria-label="@Localize("Import.Detail.Progress")"
+             aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar @(Model.Active ? "progress-bar-striped progress-bar-animated" : "") js-import-progress" data-percent="@percent"></div>
+        </div>
+
+        <div class="import-tiles">
+            <div class="import-tile"><span class="import-tile__value js-import-processed">@Model.ProcessedRows</span><span class="import-tile__label">@Localize("Import.Detail.Processed")</span></div>
+            <div class="import-tile import-tile--new"><span class="import-tile__value js-import-created">@Model.CreatedCount</span><span class="import-tile__label">@Localize("Import.Detail.Created")</span></div>
+            <div class="import-tile import-tile--skip"><span class="import-tile__value js-import-skipped">@Model.SkippedCount</span><span class="import-tile__label">@Localize("Import.Detail.Skipped")</span></div>
+            <div class="import-tile import-tile--error"><span class="import-tile__value js-import-errors">@Model.ErrorCount</span><span class="import-tile__label">@Localize("Import.Detail.Errors")</span></div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.LastError))
+        {
+            <div class="alert alert-danger" role="alert"><i class="fas fa-exclamation-circle me-1" aria-hidden="true"></i>@Localize("Import.Detail.Failed") @Model.LastError</div>
+        }
+        @if (Model.UndoneOn != null)
+        {
+            <div class="alert alert-secondary" role="status"><i class="fas fa-undo me-1" aria-hidden="true"></i>@string.Format(Localize("Import.Detail.Undone").Text, Model.UndoneOn.Value.ToString("dd-MMM-yyyy HH:mm"))</div>
+        }
+
+        <dl class="import-facts">
+            <dt>@Localize("Import.History.By")</dt><dd>@Model.CreatedBy</dd>
+            <dt>@Localize("Import.History.On")</dt><dd>@Model.CreatedOn.ToString("dd-MMM-yyyy HH:mm")</dd>
+            @if (Model.CompletedOn != null)
+            {
+                <dt>@Localize("Import.Detail.CompletedOn")</dt><dd>@Model.CompletedOn.Value.ToString("dd-MMM-yyyy HH:mm")</dd>
+            }
+            @if (Model.UndoUntil != null)
+            {
+                <dt>@Localize("Import.Detail.UndoUntil")</dt><dd>@Model.UndoUntil.Value.ToString("dd-MMM-yyyy")</dd>
+            }
+        </dl>
+    </div>
+    <div class="card-footer d-flex flex-wrap gap-2">
+        <a asp-action="Index" class="btn btn-secondary me-auto"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>@Localize("Import.History.Title")</a>
+        @if (Model.ResumeUrl != null)
+        {
+            <a href="@Model.ResumeUrl" class="btn btn-primary"><i class="fas fa-play me-1" aria-hidden="true"></i>@Localize("Import.Detail.Resume")</a>
+        }
+        @if (Model.BacklogUrl != null)
+        {
+            <a href="@Model.BacklogUrl" class="btn btn-outline-primary"><i class="fas fa-list me-1" aria-hidden="true"></i>@Localize("Import.Detail.OpenBacklog")</a>
+        }
+        @if (Model.HasErrorReport)
+        {
+            <a asp-action="ErrorReport" asp-route-id="@Model.Batch.Id" class="btn btn-outline-secondary"><i class="fas fa-file-excel me-1" aria-hidden="true"></i>@Localize("Import.Detail.ErrorReport")</a>
+        }
+        @if (Model.CanUndo)
+        {
+            var confirm = Model.ChangedSinceImport > 0
+                ? string.Format(Localize("Import.Undo.ConfirmChanged").Text, Model.CreatedCount, Model.ChangedSinceImport)
+                : string.Format(Localize("Import.Undo.Confirm").Text, Model.CreatedCount);
+            <form asp-action="Undo" asp-route-id="@Model.Batch.Id" method="post" class="js-import-undo" data-confirm="@confirm">
+                <button type="submit" class="btn btn-outline-danger"><i class="fas fa-undo me-1" aria-hidden="true"></i>@Localize("Import.Undo")</button>
+            </form>
+        }
+        @if (Model.CanCancel)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.Batch.Id" method="post" class="js-import-cancel" data-confirm="@Localize("Import.Cancel.Confirm").Text">
+                <button type="submit" class="btn btn-outline-danger"><i class="fas fa-times me-1" aria-hidden="true"></i>@Localize("Import.Cancel")</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section PageScripts {
+    <script src="~/js/pages/import/import-wizard.js" asp-append-version="true"></script>
+}

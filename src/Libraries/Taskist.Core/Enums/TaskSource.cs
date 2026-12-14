@@ -6,5 +6,6 @@ public enum TaskSource
     External,
     QuickCapture,
     Desktop,
-    GitIssue
+    GitIssue,
+    Import
 }

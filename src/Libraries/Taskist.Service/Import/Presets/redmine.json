@@ -1,0 +1,80 @@
+{
+  "name": "redmine",
+  "displayName": "Redmine (CSV export)",
+  "source": "redmine",
+  "fileType": "table",
+  "detect": [
+    "#",
+    "Tracker",
+    "Subject"
+  ],
+  "columns": {
+    "#": {
+      "field": "ExternalKey"
+    },
+    "Subject": {
+      "field": "Title"
+    },
+    "Description": {
+      "field": "Description",
+      "format": "Markdown"
+    },
+    "Tracker": {
+      "field": "TaskType"
+    },
+    "Priority": {
+      "field": "Severity"
+    },
+    "Status": {
+      "field": "Status"
+    },
+    "Assignee": {
+      "field": "Assignee"
+    },
+    "Category": {
+      "field": "Module"
+    },
+    "Target version": {
+      "field": "Release"
+    },
+    "Created": {
+      "field": "CreatedOn"
+    },
+    "Start date": {
+      "field": "PlannedStartDate"
+    },
+    "Due date": {
+      "field": "DueDate"
+    },
+    "Parent task": {
+      "field": "Parent"
+    },
+    "Tags": {
+      "field": "Tags",
+      "separator": ","
+    }
+  },
+  "values": {
+    "TaskType": {
+      "Bug": "Bug",
+      "Feature": "Change Request",
+      "Support": "To Do",
+      "Task": "To Do"
+    },
+    "Severity": {
+      "Immediate": "Show Stopper",
+      "Urgent": "Critical",
+      "High": "Major",
+      "Normal": "Major",
+      "Low": "Minor"
+    },
+    "Status": {
+      "New": "New",
+      "In Progress": "In Progress",
+      "Feedback": "In Progress",
+      "Resolved": "Resolved",
+      "Closed": "Closed",
+      "Rejected": "Closed"
+    }
+  }
+}
