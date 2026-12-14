@@ -13,7 +13,7 @@ Each release lists **Upgrade notes** when an install needs action beyond the ste
   - match its types, priorities, statuses, people, modules, releases and tags to Taskist values, or create new modules, reporters and tags if you may manage them;
   - check a preview of what will be created and what is wrong.
 
-  The import runs in the background and keeps original keys, links, created dates, comments and parent links. Rows imported before are skipped on the next import, rows with errors can be downloaded as an Excel report, and an import can be undone for 30 days. Imported tasks need reporting rights in the project and send no notifications. See [docs/import.md](docs/import.md).
+  The import runs in the background and keeps original keys, links, created dates, comments and parent links. Rows imported before are skipped on the next import, rows with errors can be downloaded as an Excel report, and an import can be undone for 30 days. Imported tasks need reporting rights in the project and send no notifications. See [docs/import.md](docs/import.md). ([#18](https://github.com/Taskist/taskist/issues/18))
 
 ### Fixed
 
