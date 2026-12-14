@@ -130,7 +130,7 @@ public class ImportRowBuilderTests
     }
 
     [Fact]
-    public void Build_UserWhoIsNotAProjectMember_GetsAWarning()
+    public void Build_UserWhoIsNotAProjectMember_IsLeftEmptyWithAWarning()
     {
         var lookups = Lookups();
         lookups.Set(ImportField.Assignee, "Kiran", 7);
@@ -140,10 +140,22 @@ public class ImportRowBuilderTests
             Map((0, ImportField.Title), (1, ImportField.Assignee), (2, ImportField.Tester)), lookups);
 
         Assert.Equal(7, row.AssigneeId);
-        Assert.Equal(8, row.TesterId);
+        Assert.Null(row.TesterId);
         var warning = Assert.Single(row.Issues);
         Assert.Equal(ImportIssueCode.UserNotMember, warning.Code);
         Assert.Equal("Sara", warning.Value);
+    }
+
+    [Fact]
+    public void Build_UnmatchedPerson_IsLeftEmptyWithAWarning()
+    {
+        var row = Single(Table(["Title", "Dev"], ["a", "Somebody Else"]),
+            Map((0, ImportField.Title), (1, ImportField.Assignee)));
+
+        Assert.Null(row.AssigneeId);
+        var warning = Assert.Single(row.Issues);
+        Assert.Equal(ImportIssueCode.UserNotMatched, warning.Code);
+        Assert.False(row.HasErrors);
     }
 
     [Fact]

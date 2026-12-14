@@ -10,4 +10,5 @@ public static class ImportErrorCode
     public const string Unreadable = "Import.Error.Unreadable";
     public const string NotTrelloBoard = "Import.Error.NotTrelloBoard";
     public const string Unexpected = "Import.Error.Unexpected";
+    public const string Interrupted = "Import.Error.Interrupted";
 }

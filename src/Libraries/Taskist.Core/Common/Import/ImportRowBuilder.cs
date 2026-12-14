@@ -127,7 +127,14 @@ public static class ImportRowBuilder
             var (value, column) = First(field);
             var id = value != null ? lookups.Resolve(field, value) : null;
             if (id is int userId && !lookups.ProjectMemberIds.Contains(userId))
+            {
                 row.Warn(ImportIssueCode.UserNotMember, Header(column), value);
+                id = null;
+            }
+            else if (value != null && id == null)
+            {
+                row.Warn(ImportIssueCode.UserNotMatched, Header(column), value);
+            }
 
             return id;
         }

@@ -31,7 +31,7 @@ CSV files may be UTF-8 (with or without BOM), UTF-16 or Windows-1252, separated 
    - *Comments* can be plain text, or `date;author;text` as in Jira exports. Several columns can be mapped to comments.
    - Dates in ISO form (`2026-11-02`, `2026-11-02T10:30:00Z`) are always understood. Set a **Date format** such as `dd/MM/yyyy` for others.
    - Custom fields of the project can be filled too.
-3. **Values.** Every distinct value of the type, priority, status, module, sub-module, reporter, release, developer, tester and tag columns is matched to a Taskist value. The wizard suggests matches by name (and, for known tools, by meaning: Jira *Story* → Change Request, *Highest* → Critical, *Done* → Resolved). People are matched by e-mail, then full name, then Git username. You can also:
+3. **Values.** Every distinct value of the type, priority, status, module, sub-module, reporter, release, developer, tester and tag columns is matched to a Taskist value. The wizard suggests matches by name (and, for known tools, by meaning: Jira *Story* → Change Request, *Highest* → Critical, *Done* → Resolved). People are matched by e-mail, then full name, then Git username, among the project's members only: a developer or tester who isn't a member is left empty, with a warning in the preview. You can also:
    - pick **Create new** (module, reporter, tags),
    - leave a value empty,
    - set the **defaults** used when a row has no type, priority or status,
@@ -46,7 +46,7 @@ CSV files may be UTF-8 (with or without BOM), UTF-16 or Windows-1252, separated 
 - **Comments** as comments by the importer, starting with the original author's name and dated as in the file.
 - A history entry *Imported from Jira (PRJ-123) by import #4*, with a link to the original issue when the file has one.
 - **Parent links** when a parent column refers to another row of the same file, a task imported earlier, or a Taskist task number (`#123`).
-- The original key (*Original key* column: `Issue key`, `#`, `ID`, the Trello card id…) is remembered per project and source. A later import of the same issue is skipped, even from a different file. Rows of a file without a key column can't be recognised again, so importing such a file twice creates the tasks twice; undo the first import instead.
+- The original key (*Original key* column: `Issue key`, `#`, `ID`, the Trello card id…) is remembered per project and source. A later import of the same issue is skipped, even from a different file. Rows of a file without a key column can't be recognised again, so importing such a file twice creates the tasks twice. The Columns step warns about this. Undo the first import instead. If an imported task was deleted, its issue counts as new again on the next import.
 
 Closing rules (*required root cause, resolution, merge request*) and mandatory custom fields are **not** enforced for imported tasks, so closed issues can be imported closed. Imports send no e-mail or chat notifications and don't add watchers.
 
@@ -54,7 +54,7 @@ Closing rules (*required root cause, resolution, merge request*) and mandatory c
 
 An import can be undone from its page for 30 days. Undo removes the tasks it created (a soft delete, like deleting a task) and frees their keys, so the file can be imported again. If some of the tasks were changed after the import, the confirmation says how many; those changes are removed with them. Modules, reporters and tags created during the import are kept.
 
-An import that stopped part-way (*Failed*) keeps the tasks it created; it can be undone the same way, or the file imported again to finish it.
+An import that stopped part-way (*Failed*) keeps the tasks it created; it can be undone the same way, or the file imported again to finish it. An import cut off by a restart is marked *Failed* by the nightly clean-up once it has been running for 6 hours.
 
 ## Settings
 
@@ -76,3 +76,6 @@ Above 28 MB, raise the upload limit of whatever sits in front of Taskist as well
 - HTML descriptions are sanitised, and Markdown and Jira markup are converted without raw HTML.
 - Values in the issues report that start with `=`, `+`, `-` or `@` are written as text, so the report can't run spreadsheet formulas.
 - Imports run under the importer's own project rights, checked again when the import starts.
+- The Values step lists only members of the target project, so importers don't see other users' e-mail addresses.
+
+Import speed is roughly 1,000 rows a minute; a 20,000-row file takes about 20 minutes in the background.

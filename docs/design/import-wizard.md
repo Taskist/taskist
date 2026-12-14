@@ -223,4 +223,9 @@ Keyboard shortcuts (#13) stay a separate, smaller piece of 1.3.
 - Rows without a key column get a synthetic key (source `taskist-import`, key `{batchId}:{row}`), so undo and the error report work. Such a file can't be recognised on a second import.
 - An import that fails part-way keeps the tasks it created and can be undone like a completed one. The failure is recorded in a fresh DI scope, because the failed entity stays tracked in the runner's context. `LastError` holds a locale key, never the raw exception text.
 - The column and value steps post one JSON field each (built by `import-wizard.js`), because a 300-column file or 1,000 values per field would exceed ASP.NET's default form-value count of 1,024.
+- Developer/tester values match **project members only**. A non-member or unmatched person is left empty with a warning (`UserNotMember` / `UserNotMatched`). The importer no longer sees every user's e-mail.
+- Key rows of tasks deleted after an import are removed before the next import inserts the same key, so re-importing a deleted issue works instead of hitting the unique index.
+- Each chunk of 200 rows is written in its own DI scope, so the DbContext doesn't keep every created entity tracked. Measured: about 60 ms a row, flat across 5,000 rows.
+- The nightly clean-up marks Queued/Running batches older than 6 hours as Failed (`Import.Error.Interrupted`). Hangfire re-runs an interrupted job after a restart, but the runner only starts Queued batches, so the batch would otherwise stay Running.
+- The Columns step warns when no column is mapped to *Original key*.
 - `Document.ContentType` was widened from 50 to 255 characters (migration `WidenDocumentContentType`). The xlsx MIME type didn't fit, and neither did `.docx` task attachments.

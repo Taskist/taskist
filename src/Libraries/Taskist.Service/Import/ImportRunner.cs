@@ -20,18 +20,14 @@ public class ImportRunner : IImportRunner
     public const int ChunkSize = 200;
     public const string KeylessSource = "taskist-import";
     private const int MaxTagLength = 100;
+    private const int KeyChunkSize = 500;
 
     protected readonly IImportService _importService;
     protected readonly IImportLookupService _lookupService;
     protected readonly IImportTextConverter _textConverter;
     protected readonly IImportErrorReportBuilder _reportBuilder;
-    protected readonly IBacklogService _backlogService;
     protected readonly ITagService _tagService;
     protected readonly IDocumentService _documentService;
-    protected readonly IRepository<Backlog> _backlogRepository;
-    protected readonly IRepository<BacklogTag> _backlogTagRepository;
-    protected readonly IRepository<BacklogComment> _backlogCommentRepository;
-    protected readonly IRepository<BacklogCustomFieldValue> _customFieldValueRepository;
     protected readonly IRepository<BacklogExternalKey> _externalKeyRepository;
     protected readonly IRepository<User> _userRepository;
     protected readonly ILogger<ImportRunner> _logger;
@@ -45,13 +41,8 @@ public class ImportRunner : IImportRunner
         IImportLookupService lookupService,
         IImportTextConverter textConverter,
         IImportErrorReportBuilder reportBuilder,
-        IBacklogService backlogService,
         ITagService tagService,
         IDocumentService documentService,
-        IRepository<Backlog> backlogRepository,
-        IRepository<BacklogTag> backlogTagRepository,
-        IRepository<BacklogComment> backlogCommentRepository,
-        IRepository<BacklogCustomFieldValue> customFieldValueRepository,
         IRepository<BacklogExternalKey> externalKeyRepository,
         IRepository<User> userRepository,
         ILogger<ImportRunner> logger,
@@ -61,13 +52,8 @@ public class ImportRunner : IImportRunner
         _lookupService = lookupService;
         _textConverter = textConverter;
         _reportBuilder = reportBuilder;
-        _backlogService = backlogService;
         _tagService = tagService;
         _documentService = documentService;
-        _backlogRepository = backlogRepository;
-        _backlogTagRepository = backlogTagRepository;
-        _backlogCommentRepository = backlogCommentRepository;
-        _customFieldValueRepository = customFieldValueRepository;
         _externalKeyRepository = externalKeyRepository;
         _userRepository = userRepository;
         _logger = logger;
@@ -145,24 +131,29 @@ public class ImportRunner : IImportRunner
         }
 
         var sourceLabel = SourceLabel(_importService.GetPreset(batch)?.DisplayName, batch.FileName);
-        var created = new Dictionary<int, int>();
+        await RemoveStaleKeysAsync(batch.ProjectId, mapping.Source, rows);
 
+        var created = new Dictionary<int, int>();
         foreach (var chunk in rows.Chunk(ChunkSize))
         {
-            foreach (var row in chunk)
+            using (var scope = _scopeFactory.CreateScope())
             {
-                if (row.WillImport)
+                var writer = new TaskWriter(scope.ServiceProvider);
+                foreach (var row in chunk)
                 {
-                    created[row.RowNumber] = await CreateTaskAsync(batch, mapping, row, importTagId, sourceLabel);
-                    batch.CreatedCount++;
-                }
-                else if (row.HasErrors)
-                {
-                    batch.ErrorCount++;
-                }
-                else
-                {
-                    batch.SkippedCount++;
+                    if (row.WillImport)
+                    {
+                        created[row.RowNumber] = await CreateTaskAsync(writer, batch, mapping, row, importTagId, sourceLabel);
+                        batch.CreatedCount++;
+                    }
+                    else if (row.HasErrors)
+                    {
+                        batch.ErrorCount++;
+                    }
+                    else
+                    {
+                        batch.SkippedCount++;
+                    }
                 }
             }
 
@@ -170,16 +161,21 @@ public class ImportRunner : IImportRunner
             await _importService.UpdateAsync(batch);
         }
 
-        foreach (var row in rows.Where(x => x.ParentRowNumber != null && created.ContainsKey(x.RowNumber)))
+        var links = rows
+            .Where(x => x.ParentRowNumber != null && created.ContainsKey(x.RowNumber) && created.ContainsKey(x.ParentRowNumber.Value))
+            .Select(x => (TaskId: created[x.RowNumber], ParentId: created[x.ParentRowNumber!.Value]))
+            .ToList();
+        foreach (var chunk in links.Chunk(ChunkSize))
         {
-            if (!created.TryGetValue(row.ParentRowNumber!.Value, out var parentId))
-                continue;
-
-            var task = await _backlogRepository.GetByIdAsync(created[row.RowNumber]);
-            if (task == null)
-                continue;
-            task.ParentId = parentId;
-            await _backlogRepository.UpdateAsync(task);
+            using var scope = _scopeFactory.CreateScope();
+            var backlogRepository = scope.ServiceProvider.GetRequiredService<IRepository<Backlog>>();
+            var parents = chunk.ToDictionary(x => x.TaskId, x => x.ParentId);
+            var ids = parents.Keys.ToList();
+            var tasks = await backlogRepository.Table.Where(x => ids.Contains(x.Id)).ToListAsync();
+            foreach (var task in tasks)
+                task.ParentId = parents[task.Id];
+            if (tasks.Count > 0)
+                await backlogRepository.UpdateAsync(tasks);
         }
 
         if (rows.Any(x => x.Issues.Count > 0))
@@ -200,7 +196,17 @@ public class ImportRunner : IImportRunner
         await _importService.UpdateAsync(batch);
     }
 
-    private async Task<int> CreateTaskAsync(ImportBatch batch, ImportMapping mapping, ImportRow row, int? importTagId, string sourceLabel)
+    private async Task RemoveStaleKeysAsync(int projectId, string source, IEnumerable<ImportRow> rows)
+    {
+        var keys = rows.Where(x => x.WillImport && x.ExternalKey != null).Select(x => x.ExternalKey!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var chunk in keys.Chunk(KeyChunkSize))
+        {
+            var values = chunk.ToList();
+            await _externalKeyRepository.DeleteAsync(x => x.ProjectId == projectId && x.Source == source && values.Contains(x.ExternalKey));
+        }
+    }
+
+    private async Task<int> CreateTaskAsync(TaskWriter writer, ImportBatch batch, ImportMapping mapping, ImportRow row, int? importTagId, string sourceLabel)
     {
         var now = DateTime.Now;
         var task = new Backlog
@@ -228,24 +234,24 @@ public class ImportRunner : IImportRunner
             CreatedOn = row.CreatedOn ?? now
         };
 
-        await _backlogService.InsertImportedAsync(task, History(sourceLabel, row.ExternalKey, row.ExternalUrl, batch.Id));
+        await writer.Backlogs.InsertImportedAsync(task, History(sourceLabel, row.ExternalKey, row.ExternalUrl, batch.Id));
 
         var tagIds = row.TagIds.ToList();
         if (importTagId is int tagId && !tagIds.Contains(tagId))
             tagIds.Add(tagId);
         if (tagIds.Count > 0)
-            await _backlogTagRepository.InsertAsync(tagIds.Select(id => new BacklogTag { BacklogId = task.Id, TagId = id }).ToList());
+            await writer.Tags.InsertAsync(tagIds.Select(id => new BacklogTag { BacklogId = task.Id, TagId = id }).ToList());
 
         if (row.CustomValues.Count > 0)
         {
-            await _customFieldValueRepository.InsertAsync(row.CustomValues
+            await writer.CustomValues.InsertAsync(row.CustomValues
                 .Select(x => new BacklogCustomFieldValue { BacklogId = task.Id, CustomFieldId = x.Key, Value = x.Value })
                 .ToList());
         }
 
         if (row.Comments.Count > 0)
         {
-            await _backlogCommentRepository.InsertAsync(row.Comments
+            await writer.Comments.InsertAsync(row.Comments
                 .Select(c => new BacklogComment
                 {
                     BacklogId = task.Id,
@@ -257,7 +263,7 @@ public class ImportRunner : IImportRunner
                 .ToList());
         }
 
-        await _externalKeyRepository.InsertAsync(new BacklogExternalKey
+        await writer.Keys.InsertAsync(new BacklogExternalKey
         {
             BacklogId = task.Id,
             ProjectId = batch.ProjectId,
@@ -300,6 +306,32 @@ public class ImportRunner : IImportRunner
 
         var cut = presetDisplayName.IndexOf(" (", StringComparison.Ordinal);
         return cut > 0 ? presetDisplayName[..cut] : presetDisplayName;
+    }
+
+    #endregion
+
+    #region Nested
+
+    private sealed class TaskWriter
+    {
+        public TaskWriter(IServiceProvider services)
+        {
+            Backlogs = services.GetRequiredService<IBacklogService>();
+            Tags = services.GetRequiredService<IRepository<BacklogTag>>();
+            Comments = services.GetRequiredService<IRepository<BacklogComment>>();
+            CustomValues = services.GetRequiredService<IRepository<BacklogCustomFieldValue>>();
+            Keys = services.GetRequiredService<IRepository<BacklogExternalKey>>();
+        }
+
+        public IBacklogService Backlogs { get; }
+
+        public IRepository<BacklogTag> Tags { get; }
+
+        public IRepository<BacklogComment> Comments { get; }
+
+        public IRepository<BacklogCustomFieldValue> CustomValues { get; }
+
+        public IRepository<BacklogExternalKey> Keys { get; }
     }
 
     #endregion

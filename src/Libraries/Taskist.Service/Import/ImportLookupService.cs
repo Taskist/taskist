@@ -125,8 +125,9 @@ public class ImportLookupService : IImportLookupService
         catalog.MemberIds.UnionWith(await _userProjectMapRepository.Table.AsNoTracking()
             .Where(x => x.ProjectId == projectId).Select(x => x.UserId).ToListAsync());
 
+        var memberIds = catalog.MemberIds.ToList();
         var users = await _userRepository.Table.AsNoTracking()
-            .Where(x => !x.Deleted && !x.SystemAccount)
+            .Where(x => !x.Deleted && !x.SystemAccount && memberIds.Contains(x.Id))
             .Select(x => new { x.Id, x.FirstName, x.LastName, x.Email, x.GitUserName })
             .ToListAsync();
         foreach (var user in users.OrderBy(x => x.FirstName).ThenBy(x => x.LastName))

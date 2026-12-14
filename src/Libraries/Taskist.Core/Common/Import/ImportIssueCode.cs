@@ -16,4 +16,5 @@ public static class ImportIssueCode
     public const string ParentLoop = "ParentLoop";
     public const string ParentSkipped = "ParentSkipped";
     public const string UserNotMember = "UserNotMember";
+    public const string UserNotMatched = "UserNotMatched";
 }

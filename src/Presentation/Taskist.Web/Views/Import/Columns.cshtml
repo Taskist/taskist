@@ -20,6 +20,9 @@
             <div class="alert alert-danger" role="alert"><i class="fas fa-exclamation-circle me-1" aria-hidden="true"></i>@Model.ErrorMessage</div>
         }
         <p class="text-body-secondary">@Localize("Import.Columns.Intro")</p>
+        <div class="alert alert-warning small js-import-nokey" role="status" hidden="@Model.Columns.Any(x => x.Target == "ExternalKey")">
+            <i class="fas fa-exclamation-triangle me-1" aria-hidden="true"></i>@Localize("Import.Columns.NoKey")
+        </div>
 
         @if (Model.AvailableSheets.Count > 1)
         {

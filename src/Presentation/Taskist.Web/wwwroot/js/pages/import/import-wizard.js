@@ -93,10 +93,19 @@
         }
 
         var rows = Array.prototype.slice.call(form.querySelectorAll(".import-column"));
+        var noKey = document.querySelector(".js-import-nokey");
+        function refreshKeyNotice() {
+            if (!noKey) return;
+            noKey.hidden = rows.some(function (row) { return row.querySelector(".js-import-target").value === "ExternalKey"; });
+        }
         rows.forEach(function (row) {
             refresh(row);
-            row.querySelector(".js-import-target").addEventListener("change", function () { refresh(row); });
+            row.querySelector(".js-import-target").addEventListener("change", function () {
+                refresh(row);
+                refreshKeyNotice();
+            });
         });
+        refreshKeyNotice();
 
         form.addEventListener("submit", function () {
             var columns = rows.map(function (row) {

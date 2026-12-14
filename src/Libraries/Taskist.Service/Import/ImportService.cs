@@ -20,6 +20,7 @@ public class ImportService : IImportService
 
     private const int MaxFileNameLength = 260;
     private const string GenericPreset = "generic";
+    public const int StaleRunHours = 6;
 
     private static readonly JsonSerializerSettings JsonSettings = new()
     {
@@ -283,6 +284,20 @@ public class ImportService : IImportService
         {
             await DeleteFileAsync(batch);
             batch.Status = (int)ImportBatchStatus.Cancelled;
+            await _batchRepository.UpdateAsync(batch);
+        }
+
+        var runCutoff = DateTime.Now.AddHours(-StaleRunHours);
+        var stuck = await _batchRepository.Table
+            .Where(x => (x.Status == (int)ImportBatchStatus.Queued || x.Status == (int)ImportBatchStatus.Running)
+                && (x.StartedOn ?? x.CreatedOn) < runCutoff)
+            .ToListAsync();
+
+        foreach (var batch in stuck)
+        {
+            batch.Status = (int)ImportBatchStatus.Failed;
+            batch.LastError = ImportErrorCode.Interrupted;
+            batch.CompletedOn = DateTime.Now;
             await _batchRepository.UpdateAsync(batch);
         }
     }
