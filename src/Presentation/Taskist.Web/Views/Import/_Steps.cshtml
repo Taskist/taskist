@@ -1,0 +1,29 @@
+@model ImportStepsModel
+@{
+    var steps = new[]
+    {
+        (Number: 1, Key: "Import.Step.Upload", Action: "Upload"),
+        (Number: 2, Key: "Import.Step.Columns", Action: "Columns"),
+        (Number: 3, Key: "Import.Step.Values", Action: "Values"),
+        (Number: 4, Key: "Import.Step.Preview", Action: "Preview"),
+        (Number: 5, Key: "Import.Step.Run", Action: "")
+    };
+}
+<ol class="import-steps" aria-label="@Localize("Import.Steps")">
+    @foreach (var step in steps)
+    {
+        var state = step.Number == Model.Current ? "current" : step.Number < Model.Current ? "done" : "todo";
+        var canLink = Model.BatchId != null && step.Number > 1 && step.Number < 5 && step.Number != Model.Current && step.Number <= Math.Max(Model.Reached, Model.Current);
+        <li class="import-steps__item import-steps__item--@state" aria-current="@(state == "current" ? "step" : null)">
+            <span class="import-steps__number">@if (state == "done") { <i class="fas fa-check" aria-hidden="true"></i> } else { @step.Number }</span>
+            @if (canLink)
+            {
+                <a class="import-steps__label" href="@Url.Action(step.Action, new { id = Model.BatchId })">@Localize(step.Key)</a>
+            }
+            else
+            {
+                <span class="import-steps__label">@Localize(step.Key)</span>
+            }
+        </li>
+    }
+</ol>

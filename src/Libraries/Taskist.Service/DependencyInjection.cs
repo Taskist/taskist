@@ -18,6 +18,7 @@ public static class DependencyInjection
 				"Taskist.Service.Users",
 				"Taskist.Service.External",
 				"Taskist.Service.Git",
+				"Taskist.Service.Import",
 				"Taskist.Service.Localization",
 				"Taskist.Service.Logging",
 				"Taskist.Service.Masters",

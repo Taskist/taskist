@@ -20,7 +20,7 @@ public class DocumentConfig : EntityTypeConfiguration<Document>
             .IsRequired();
 
         builder.Property(p => p.ContentType)
-            .HasMaxLength(50)
+            .HasMaxLength(255)
             .IsRequired();
 
         builder.Property(p => p.Extension)

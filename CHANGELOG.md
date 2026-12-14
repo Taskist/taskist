@@ -6,6 +6,27 @@ Each release lists **Upgrade notes** when an install needs action beyond the ste
 
 ## [Unreleased]
 
+### Added
+
+- **Import wizard** (Work Items → Import, permission *Import Tasks*, System Administrator by default). Upload a Jira, Redmine or Azure DevOps CSV export, a Trello board JSON export, or any CSV / Excel file, then:
+  - map its columns to task fields, custom fields included (known exports are pre-mapped, and a file with the same columns reuses the last mapping);
+  - match its types, priorities, statuses, people, modules, releases and tags to Taskist values, or create new modules, reporters and tags if you may manage them;
+  - check a preview of what will be created and what is wrong.
+
+  The import runs in the background and keeps original keys, links, created dates, comments and parent links. Rows imported before are skipped on the next import, rows with errors can be downloaded as an Excel report, and an import can be undone for 30 days. Imported tasks need reporting rights in the project and send no notifications. See [docs/import.md](docs/import.md). ([#18](https://github.com/Taskist/taskist/issues/18))
+
+### Fixed
+
+- Attachments whose browser content type is longer than 50 characters (such as `.docx` files) could not be uploaded: `Document.ContentType` now holds up to 255 characters.
+
+### Upgrade notes
+
+- New migrations, applied automatically by Docker; manual installs run `dotnet ef database update` or the regenerated `sql-scripts/01_schema.sql`:
+  - `AddImportBatch`: new tables `ImportBatch` and `BacklogExternalKey` (additive).
+  - `WidenDocumentContentType`: widens `Document.ContentType` from 50 to 255 characters (no data changes).
+- Re-run `sql-scripts/02_defaults.sql` and `sql-scripts/03_locale.sql` (Docker does this while `SEED_DATA=true`). They add the *Import Tasks* permission (System Administrator), the **Import** menu entry under Work Items and the new labels. Existing rows are never changed.
+- Nothing changes for anyone without the *Import Tasks* permission. Optional `Import:*` settings are listed in [docs/import.md](docs/import.md#settings).
+
 ## [1.2.0] - 2026-12-02
 
 Better collaboration from the 1.2 roadmap: watchers, @mentions, task links and task templates, plus a security fix that closes cross-project access through several backlog actions. Upgrading from 1.1.0 is in place.

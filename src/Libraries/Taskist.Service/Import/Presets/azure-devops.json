@@ -1,0 +1,99 @@
+{
+  "name": "azure-devops",
+  "displayName": "Azure DevOps (query export)",
+  "source": "azure-devops",
+  "fileType": "table",
+  "detect": [
+    "ID",
+    "Work Item Type",
+    "Title"
+  ],
+  "columns": {
+    "ID": {
+      "field": "ExternalKey"
+    },
+    "Title": {
+      "field": "Title"
+    },
+    "Description": {
+      "field": "Description",
+      "format": "Html"
+    },
+    "Repro Steps": {
+      "field": "Description",
+      "format": "Html"
+    },
+    "Work Item Type": {
+      "field": "TaskType"
+    },
+    "Priority": {
+      "field": "Severity"
+    },
+    "Severity": {
+      "field": "Severity"
+    },
+    "State": {
+      "field": "Status"
+    },
+    "Assigned To": {
+      "field": "Assignee"
+    },
+    "Area Path": {
+      "field": "Module"
+    },
+    "Tags": {
+      "field": "Tags",
+      "separator": ";"
+    },
+    "Created Date": {
+      "field": "CreatedOn"
+    },
+    "Target Date": {
+      "field": "DueDate"
+    },
+    "Due Date": {
+      "field": "DueDate"
+    },
+    "Start Date": {
+      "field": "PlannedStartDate"
+    },
+    "Parent": {
+      "field": "Parent"
+    },
+    "Resolved Reason": {
+      "field": "Resolution"
+    }
+  },
+  "values": {
+    "TaskType": {
+      "Bug": "Bug",
+      "User Story": "Change Request",
+      "Product Backlog Item": "Change Request",
+      "Feature": "Change Request",
+      "Issue": "Bug",
+      "Task": "To Do"
+    },
+    "Severity": {
+      "1": "Critical",
+      "2": "Major",
+      "3": "Major",
+      "4": "Minor",
+      "1 - Critical": "Critical",
+      "2 - High": "Major",
+      "3 - Medium": "Major",
+      "4 - Low": "Minor"
+    },
+    "Status": {
+      "New": "New",
+      "To Do": "New",
+      "Proposed": "New",
+      "Active": "In Progress",
+      "Committed": "In Progress",
+      "In Progress": "In Progress",
+      "Resolved": "Resolved",
+      "Done": "Resolved",
+      "Closed": "Closed",
+      "Removed": "Closed"
+    }
+  }
+}

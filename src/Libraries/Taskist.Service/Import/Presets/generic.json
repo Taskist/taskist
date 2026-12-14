@@ -1,0 +1,239 @@
+{
+  "name": "generic",
+  "displayName": "Spreadsheet (CSV / Excel)",
+  "source": "csv",
+  "fileType": "fallback",
+  "detect": [],
+  "columns": {
+    "Key": {
+      "field": "ExternalKey"
+    },
+    "ID": {
+      "field": "ExternalKey"
+    },
+    "Issue key": {
+      "field": "ExternalKey"
+    },
+    "Issue id": {
+      "field": "ExternalKey"
+    },
+    "External key": {
+      "field": "ExternalKey"
+    },
+    "Ref": {
+      "field": "ExternalKey"
+    },
+    "Title": {
+      "field": "Title"
+    },
+    "Summary": {
+      "field": "Title"
+    },
+    "Subject": {
+      "field": "Title"
+    },
+    "Name": {
+      "field": "Title"
+    },
+    "Task": {
+      "field": "Title"
+    },
+    "Description": {
+      "field": "Description",
+      "format": "PlainText"
+    },
+    "Details": {
+      "field": "Description",
+      "format": "PlainText"
+    },
+    "Body": {
+      "field": "Description",
+      "format": "PlainText"
+    },
+    "Type": {
+      "field": "TaskType"
+    },
+    "Task type": {
+      "field": "TaskType"
+    },
+    "Issue type": {
+      "field": "TaskType"
+    },
+    "Work item type": {
+      "field": "TaskType"
+    },
+    "Tracker": {
+      "field": "TaskType"
+    },
+    "Priority": {
+      "field": "Severity"
+    },
+    "Severity": {
+      "field": "Severity"
+    },
+    "Status": {
+      "field": "Status"
+    },
+    "State": {
+      "field": "Status"
+    },
+    "Module": {
+      "field": "Module"
+    },
+    "Component": {
+      "field": "Module"
+    },
+    "Components": {
+      "field": "Module"
+    },
+    "Category": {
+      "field": "Module"
+    },
+    "Area": {
+      "field": "Module"
+    },
+    "Sub-module": {
+      "field": "SubModule"
+    },
+    "Sub module": {
+      "field": "SubModule"
+    },
+    "Submodule": {
+      "field": "SubModule"
+    },
+    "Reporter": {
+      "field": "Reporter"
+    },
+    "Reported by": {
+      "field": "Reporter"
+    },
+    "Requester": {
+      "field": "Reporter"
+    },
+    "Author": {
+      "field": "Reporter"
+    },
+    "Release": {
+      "field": "Release"
+    },
+    "Version": {
+      "field": "Release"
+    },
+    "Fix version": {
+      "field": "Release"
+    },
+    "Fix versions": {
+      "field": "Release"
+    },
+    "Target version": {
+      "field": "Release"
+    },
+    "Milestone": {
+      "field": "Release"
+    },
+    "Assignee": {
+      "field": "Assignee"
+    },
+    "Assigned to": {
+      "field": "Assignee"
+    },
+    "Owner": {
+      "field": "Assignee"
+    },
+    "Developer": {
+      "field": "Assignee"
+    },
+    "Tester": {
+      "field": "Tester"
+    },
+    "QA": {
+      "field": "Tester"
+    },
+    "Tags": {
+      "field": "Tags",
+      "separator": ","
+    },
+    "Labels": {
+      "field": "Tags",
+      "separator": ","
+    },
+    "Label": {
+      "field": "Tags",
+      "separator": ","
+    },
+    "Tag": {
+      "field": "Tags",
+      "separator": ","
+    },
+    "Due date": {
+      "field": "DueDate"
+    },
+    "Due": {
+      "field": "DueDate"
+    },
+    "Deadline": {
+      "field": "DueDate"
+    },
+    "Start date": {
+      "field": "PlannedStartDate"
+    },
+    "Start": {
+      "field": "PlannedStartDate"
+    },
+    "Planned start": {
+      "field": "PlannedStartDate"
+    },
+    "Created": {
+      "field": "CreatedOn"
+    },
+    "Created on": {
+      "field": "CreatedOn"
+    },
+    "Created date": {
+      "field": "CreatedOn"
+    },
+    "Date created": {
+      "field": "CreatedOn"
+    },
+    "Root cause": {
+      "field": "RootCause",
+      "format": "PlainText"
+    },
+    "Resolution details": {
+      "field": "Resolution",
+      "format": "PlainText"
+    },
+    "Resolution notes": {
+      "field": "Resolution",
+      "format": "PlainText"
+    },
+    "Parent": {
+      "field": "Parent"
+    },
+    "Parent key": {
+      "field": "Parent"
+    },
+    "Parent id": {
+      "field": "Parent"
+    },
+    "Parent task": {
+      "field": "Parent"
+    },
+    "URL": {
+      "field": "ExternalUrl"
+    },
+    "Link": {
+      "field": "ExternalUrl"
+    },
+    "Issue URL": {
+      "field": "ExternalUrl"
+    },
+    "Comment": {
+      "field": "Comments"
+    },
+    "Comments": {
+      "field": "Comments"
+    }
+  },
+  "values": {}
+}

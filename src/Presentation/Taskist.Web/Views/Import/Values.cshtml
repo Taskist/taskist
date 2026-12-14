@@ -1,0 +1,116 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model ImportValuesModel
+@{
+    ViewData["Title"] = Localize("Import.Title");
+    var index = 0;
+}
+
+@section PageStyles {
+    <link rel="stylesheet" href="~/css/pages/import.css" asp-append-version="true" />
+}
+
+<partial name="_Steps" model="Model.Steps" />
+
+<div class="card import-card">
+    <div class="card-header">
+        <partial name="_BatchHeader" model="Model.Batch" />
+    </div>
+    <form asp-action="Values" asp-route-id="@Model.Batch.Id" method="post" id="importValuesForm" class="js-import-values">
+        <input type="hidden" name="valuesJson" id="valuesJson" value="" />
+        <div class="card-body">
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger" role="alert"><i class="fas fa-exclamation-circle me-1" aria-hidden="true"></i>@Model.ErrorMessage</div>
+            }
+
+            <fieldset class="import-section">
+                <legend class="import-section__title">@Localize("Import.Values.Defaults")</legend>
+                <p class="text-body-secondary small">@Localize("Import.Values.Defaults.Hint")</p>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label" for="defaultTaskTypeId">@Localize("ImportField.TaskType")</label>
+                        <select id="defaultTaskTypeId" name="defaultTaskTypeId" asp-items="Model.AvailableTaskTypes" class="form-select"></select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label" for="defaultSeverityId">@Localize("ImportField.Severity")</label>
+                        <select id="defaultSeverityId" name="defaultSeverityId" asp-items="Model.AvailableSeverities" class="form-select"></select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label" for="defaultStatusId">@Localize("ImportField.Status")</label>
+                        <select id="defaultStatusId" name="defaultStatusId" asp-items="Model.AvailableStatuses" class="form-select"></select>
+                    </div>
+                </div>
+                <div class="row align-items-end">
+                    <div class="col-md-4 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="tagImported" name="tagImported" value="true" checked="@Model.TagImported" />
+                            <label class="form-check-label" for="tagImported">@Localize("Import.Values.TagImported")</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label" for="importTag">@Localize("Import.Values.TagName")</label>
+                        <input id="importTag" name="importTag" type="text" class="form-control" maxlength="100" value="@Model.ImportTag" autocomplete="off" />
+                    </div>
+                </div>
+            </fieldset>
+
+            @if (Model.Fields.Count == 0)
+            {
+                <p class="text-body-secondary">@Localize("Import.Values.Nothing")</p>
+            }
+            @foreach (var field in Model.Fields)
+            {
+                <fieldset class="import-section">
+                    <legend class="import-section__title">
+                        @field.Label
+                        <span class="badge text-bg-light ms-1">@field.Values.Count</span>
+                        @if (field.Unmatched > 0)
+                        {
+                            <span class="badge text-bg-warning ms-1">@string.Format(Localize("Import.Values.Unmatched").Text, field.Unmatched)</span>
+                        }
+                    </legend>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle import-values">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@Localize("Import.Values.InFile")</th>
+                                    <th scope="col" class="text-end">@Localize("Import.Values.Rows")</th>
+                                    <th scope="col" class="import-values__target">@Localize("Import.Values.InTaskist")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var value in field.Values)
+                                {
+                                    var id = "importValue" + index++;
+                                    <tr>
+                                        <td>
+                                            <span class="import-value">@value.Value</span>
+                                            @if (value.Matched)
+                                            {
+                                                <i class="fas fa-magic text-success ms-1" title="@Localize("Import.Values.Suggested").Text" aria-hidden="true"></i>
+                                            }
+                                        </td>
+                                        <td class="text-end">@value.Count</td>
+                                        <td>
+                                            <label class="visually-hidden" for="@id">@string.Format(Localize("Import.Values.TargetFor").Text, value.Value)</label>
+                                            <select id="@id" class="form-select form-select-sm js-import-value" data-field="@field.Field" data-value="@value.Value"
+                                                    asp-items="@field.Options.Select(x => new SelectListItem(x.Text, x.Value, x.Value == value.Selected))"></select>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </fieldset>
+            }
+        </div>
+    </form>
+    <div class="card-footer d-flex justify-content-between">
+        <a asp-action="Columns" asp-route-id="@Model.Batch.Id" class="btn btn-secondary"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>@Localize("Button.Back")</a>
+        <button type="submit" form="importValuesForm" class="btn btn-primary">@Localize("Import.Values.Next")<i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></button>
+    </div>
+</div>
+
+@section PageScripts {
+    <script src="~/js/pages/import/import-wizard.js" asp-append-version="true"></script>
+}

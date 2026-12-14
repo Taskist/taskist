@@ -55,6 +55,7 @@ Taskist is a self-hosted **task, change request and bug tracker** built with ASP
 - **Board** and **Timeline** views of the same work
 - **Releases** with auto-generated versions from a per-project format (`{major}.{minor}.{patch}`, `{yyyy}.{MM}.{seq}`, …)
 - **Closing checklist** — a status can require root cause, resolution or a merge request
+- **Import** from Jira, Redmine, Azure DevOps, Trello or any CSV/Excel file — map columns and values, preview, undo ([docs](docs/import.md))
 
 </td>
     <td width="50%" valign="top">
@@ -179,6 +180,8 @@ Taskist reads `appsettings.json`, `appsettings.{Environment}.json`, user-secrets
 | `Authentication:Oidc:DisableLocalLogin` | `false` | Hide the password form. Administrators can still sign in with a password at `/Login?local=1` |
 | `Authentication:TwoFactor:RequireForAdministrators` | `false` | Administrators who sign in with a password must turn on two-factor sign-in before using Taskist; see [docs/two-factor.md](docs/two-factor.md) |
 | `Authentication:TwoFactor:RememberDeviceDays` | `30` | How long "Don't ask again on this device" lasts after a two-factor sign-in; `0` turns the option off |
+| `Import:MaxFileMegabytes` / `MaxRows` | `10` / `20000` | Largest file and most rows the import wizard accepts; see [docs/import.md](docs/import.md#settings) |
+| `Import:UndoDays` | `30` | How long an import can be undone; `0` turns undo off |
 
 Everything else — password policy, lockout, session length, e-mail, Git, notifications, report layouts — lives in the app under **Configuration → Settings**.
 

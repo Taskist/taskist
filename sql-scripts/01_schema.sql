@@ -2294,3 +2294,136 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213174225_AddImportBatch'
+)
+BEGIN
+    CREATE TABLE [ImportBatch] (
+        [Id] int NOT NULL IDENTITY,
+        [ProjectId] int NOT NULL,
+        [FileName] nvarchar(260) NOT NULL,
+        [FileDocumentId] int NULL,
+        [Preset] nvarchar(50) NULL,
+        [Source] nvarchar(50) NOT NULL,
+        [MappingJson] nvarchar(max) NULL,
+        [HeaderSignature] nvarchar(64) NULL,
+        [Status] int NOT NULL,
+        [TotalRows] int NOT NULL,
+        [ProcessedRows] int NOT NULL,
+        [CreatedCount] int NOT NULL,
+        [SkippedCount] int NOT NULL,
+        [ErrorCount] int NOT NULL,
+        [ErrorReportDocumentId] int NULL,
+        [LastError] nvarchar(1000) NULL,
+        [CreatedById] int NOT NULL,
+        [CreatedOn] datetime2 NOT NULL,
+        [StartedOn] datetime2 NULL,
+        [CompletedOn] datetime2 NULL,
+        [UndoneOn] datetime2 NULL,
+        CONSTRAINT [PK_ImportBatch] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_ImportBatch_Project_ProjectId] FOREIGN KEY ([ProjectId]) REFERENCES [Project] ([Id]),
+        CONSTRAINT [FK_ImportBatch_User_CreatedById] FOREIGN KEY ([CreatedById]) REFERENCES [User] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213174225_AddImportBatch'
+)
+BEGIN
+    CREATE TABLE [BacklogExternalKey] (
+        [Id] int NOT NULL IDENTITY,
+        [BacklogId] int NOT NULL,
+        [ProjectId] int NOT NULL,
+        [Source] nvarchar(50) NOT NULL,
+        [ExternalKey] nvarchar(200) NOT NULL,
+        [Url] nvarchar(1000) NULL,
+        [ImportBatchId] int NULL,
+        [CreatedOn] datetime2 NOT NULL,
+        CONSTRAINT [PK_BacklogExternalKey] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_BacklogExternalKey_Backlog_BacklogId] FOREIGN KEY ([BacklogId]) REFERENCES [Backlog] ([Id]),
+        CONSTRAINT [FK_BacklogExternalKey_ImportBatch_ImportBatchId] FOREIGN KEY ([ImportBatchId]) REFERENCES [ImportBatch] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213174225_AddImportBatch'
+)
+BEGIN
+    CREATE INDEX [IX_BacklogExternalKey_BacklogId] ON [BacklogExternalKey] ([BacklogId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213174225_AddImportBatch'
+)
+BEGIN
+    CREATE INDEX [IX_BacklogExternalKey_ImportBatchId] ON [BacklogExternalKey] ([ImportBatchId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213174225_AddImportBatch'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_BacklogExternalKey_ProjectId_Source_ExternalKey] ON [BacklogExternalKey] ([ProjectId], [Source], [ExternalKey]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213174225_AddImportBatch'
+)
+BEGIN
+    CREATE INDEX [IX_ImportBatch_CreatedById_CreatedOn] ON [ImportBatch] ([CreatedById], [CreatedOn]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213174225_AddImportBatch'
+)
+BEGIN
+    CREATE INDEX [IX_ImportBatch_ProjectId_HeaderSignature] ON [ImportBatch] ([ProjectId], [HeaderSignature]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213174225_AddImportBatch'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261213174225_AddImportBatch', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213180902_WidenDocumentContentType'
+)
+BEGIN
+    DECLARE @var nvarchar(max);
+    SELECT @var = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Document]') AND [c].[name] = N'ContentType');
+    IF @var IS NOT NULL EXEC(N'ALTER TABLE [Document] DROP CONSTRAINT ' + @var + ';');
+    ALTER TABLE [Document] ALTER COLUMN [ContentType] nvarchar(255) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213180902_WidenDocumentContentType'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261213180902_WidenDocumentContentType', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

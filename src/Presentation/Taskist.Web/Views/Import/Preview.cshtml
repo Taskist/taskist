@@ -1,0 +1,81 @@
+@model ImportPreviewModel
+@{
+    ViewData["Title"] = Localize("Import.Title");
+}
+
+@section PageStyles {
+    <link rel="stylesheet" href="~/css/pages/import.css" asp-append-version="true" />
+}
+
+<partial name="_Steps" model="Model.Steps" />
+
+<div class="card import-card">
+    <div class="card-header">
+        <partial name="_BatchHeader" model="Model.Batch" />
+    </div>
+    <div class="card-body">
+        <div class="import-tiles">
+            <div class="import-tile import-tile--new"><span class="import-tile__value">@Model.WillCreate</span><span class="import-tile__label">@Localize("Import.Preview.WillCreate")</span></div>
+            <div class="import-tile import-tile--skip"><span class="import-tile__value">@Model.AlreadyImported</span><span class="import-tile__label">@Localize("Import.Preview.AlreadyImported")</span></div>
+            <div class="import-tile import-tile--error"><span class="import-tile__value">@Model.WithErrors</span><span class="import-tile__label">@Localize("Import.Preview.WithErrors")</span></div>
+            <div class="import-tile import-tile--warn"><span class="import-tile__value">@Model.WithWarnings</span><span class="import-tile__label">@Localize("Import.Preview.WithWarnings")</span></div>
+        </div>
+
+        @if (Model.WithErrors > 0)
+        {
+            <div class="alert alert-warning small" role="status"><i class="fas fa-info-circle me-1" aria-hidden="true"></i>@Localize("Import.Preview.ErrorsHint")</div>
+        }
+
+        <h6 class="mt-3">@string.Format(Localize("Import.Preview.Sample").Text, Model.Shown)</h6>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle import-preview">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localize("Import.Report.Row")</th>
+                        <th scope="col">@Localize("ImportField.ExternalKey")</th>
+                        <th scope="col">@Localize("ImportField.Title")</th>
+                        <th scope="col">@Localize("ImportField.TaskType")</th>
+                        <th scope="col">@Localize("ImportField.Status")</th>
+                        <th scope="col">@Localize("ImportField.Assignee")</th>
+                        <th scope="col">@Localize("Import.Preview.Result")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr class="import-preview__row import-preview__row--@row.State">
+                            <td>@row.Row</td>
+                            <td>@row.ExternalKey</td>
+                            <td>
+                                <div class="import-preview__title">@row.Title</div>
+                                @foreach (var issue in row.Issues)
+                                {
+                                    <div class="import-issue import-issue--@(issue.Error ? "error" : "warning")">
+                                        <i class="fas @(issue.Error ? "fa-times-circle" : "fa-exclamation-triangle") me-1" aria-hidden="true"></i>@issue.Message
+                                    </div>
+                                }
+                            </td>
+                            <td>@row.TaskType</td>
+                            <td>@row.Status</td>
+                            <td>@row.Assignee</td>
+                            <td><span class="import-result import-result--@row.State">@Localize("Import.Preview.State." + row.State)</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-between flex-wrap gap-2">
+        <a asp-action="Values" asp-route-id="@Model.Batch.Id" class="btn btn-secondary"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>@Localize("Button.Back")</a>
+        <form asp-action="Run" asp-route-id="@Model.Batch.Id" method="post" class="js-import-run"
+              data-confirm="@string.Format(Localize("Import.Run.Confirm").Text, Model.WillCreate, Model.Batch.ProjectName)">
+            <button type="submit" class="btn btn-primary" disabled="@(Model.WillCreate == 0)">
+                <i class="fas fa-file-import me-1" aria-hidden="true"></i>@string.Format(Localize("Import.Run").Text, Model.WillCreate)
+            </button>
+        </form>
+    </div>
+</div>
+
+@section PageScripts {
+    <script src="~/js/pages/import/import-wizard.js" asp-append-version="true"></script>
+}

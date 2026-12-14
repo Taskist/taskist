@@ -24,6 +24,7 @@ public class PermissionProvider : IPermissionProvider
     public static readonly UserRolePermission ManageReporter = new() { Name = "Manage Reporter", SystemName = "ManageReporter", RoleGroup = "Configuration", SystemDefined = true };
     public static readonly UserRolePermission ReviewMergeRequests = new() { Name = "Review Merge Requests", SystemName = "ReviewMergeRequests", RoleGroup = "Work Items", SystemDefined = true };
     public static readonly UserRolePermission MergeMergeRequests = new() { Name = "Merge Merge Requests", SystemName = "MergeMergeRequests", RoleGroup = "Work Items", SystemDefined = true };
+    public static readonly UserRolePermission ImportTasks = new() { Name = "Import Tasks", SystemName = "ImportTasks", RoleGroup = "Work Items", SystemDefined = true };
     public static readonly UserRolePermission ManageLanguage = new() { Name = "Manage Language", SystemName = "ManageLanguage", RoleGroup = "Configuration", SystemDefined = true };
     public static readonly UserRolePermission ManageLocaleResource = new() { Name = "Manage Locale Resource", SystemName = "ManageLocaleResource", RoleGroup = "Configuration", SystemDefined = true };
     public static readonly UserRolePermission ManageEmailAccount = new() { Name = "Manage Email Account", SystemName = "ManageEmailAccount", RoleGroup = "Configuration", SystemDefined = true };

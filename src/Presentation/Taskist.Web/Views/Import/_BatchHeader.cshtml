@@ -1,0 +1,15 @@
+@model ImportBatchHeaderModel
+<div class="import-file">
+    <i class="fas fa-file-import import-file__icon" aria-hidden="true"></i>
+    <div class="import-file__text">
+        <div class="import-file__name">@Model.FileName</div>
+        <div class="import-file__meta">
+            <span><i class="fas fa-folder me-1" aria-hidden="true"></i>@Model.ProjectName</span>
+            @if (!string.IsNullOrEmpty(Model.SourceName))
+            {
+                <span><i class="fas fa-plug me-1" aria-hidden="true"></i>@Model.SourceName</span>
+            }
+            <span><i class="fas fa-list me-1" aria-hidden="true"></i>@string.Format(Localize("Import.RowCount").Text, Model.TotalRows)</span>
+        </div>
+    </div>
+</div>

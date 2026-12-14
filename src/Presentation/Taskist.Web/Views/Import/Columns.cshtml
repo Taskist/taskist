@@ -1,0 +1,116 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model ImportColumnsModel
+@{
+    ViewData["Title"] = Localize("Import.Title");
+}
+
+@section PageStyles {
+    <link rel="stylesheet" href="~/css/pages/import.css" asp-append-version="true" />
+}
+
+<partial name="_Steps" model="Model.Steps" />
+
+<div class="card import-card">
+    <div class="card-header">
+        <partial name="_BatchHeader" model="Model.Batch" />
+    </div>
+    <div class="card-body">
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger" role="alert"><i class="fas fa-exclamation-circle me-1" aria-hidden="true"></i>@Model.ErrorMessage</div>
+        }
+        <p class="text-body-secondary">@Localize("Import.Columns.Intro")</p>
+        <div class="alert alert-warning small js-import-nokey" role="status" hidden="@Model.Columns.Any(x => x.Target == "ExternalKey")">
+            <i class="fas fa-exclamation-triangle me-1" aria-hidden="true"></i>@Localize("Import.Columns.NoKey")
+        </div>
+
+        @if (Model.AvailableSheets.Count > 1)
+        {
+            <form asp-action="ChangeSheet" asp-route-id="@Model.Batch.Id" method="post" class="import-sheet mb-3 js-import-sheet">
+                <label class="form-label mb-0" for="importSheet">@Localize("Import.Columns.Sheet")</label>
+                <select id="importSheet" name="sheet" asp-items="Model.AvailableSheets" class="form-select form-select-sm w-auto"
+                        data-confirm="@Localize("Import.Columns.Sheet.Confirm").Text"></select>
+            </form>
+        }
+
+        <form asp-action="Columns" asp-route-id="@Model.Batch.Id" method="post" id="importColumnsForm" class="js-import-columns">
+            <input type="hidden" name="columnsJson" id="columnsJson" value="" />
+            <div class="table-responsive">
+                <table class="table align-middle import-columns">
+                    <thead>
+                        <tr>
+                            <th scope="col">@Localize("Import.Columns.Column")</th>
+                            <th scope="col">@Localize("Import.Columns.Samples")</th>
+                            <th scope="col" class="import-columns__target">@Localize("Import.Columns.Target")</th>
+                            <th scope="col" class="import-columns__options">@Localize("Import.Columns.Options")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var column in Model.Columns)
+                        {
+                            var targetId = "importTarget" + column.Index;
+                            var formatId = "importFormat" + column.Index;
+                            var separatorId = "importSeparator" + column.Index;
+                            var patternId = "importPattern" + column.Index;
+                            <tr class="import-column" data-column="@column.Index" data-date-format="@column.DateFormat">
+                                <td class="fw-semibold">@column.Header</td>
+                                <td class="import-columns__samples">
+                                    @if (column.Samples.Count == 0)
+                                    {
+                                        <span class="text-body-secondary fst-italic">@Localize("Import.Columns.NoSamples")</span>
+                                    }
+                                    @foreach (var sample in column.Samples)
+                                    {
+                                        <span class="import-sample">@sample</span>
+                                    }
+                                </td>
+                                <td>
+                                    <label class="visually-hidden" for="@targetId">@string.Format(Localize("Import.Columns.TargetFor").Text, column.Header)</label>
+                                    <select id="@targetId" class="form-select form-select-sm js-import-target"
+                                            asp-items="@Model.AvailableTargets.Select(x => new SelectListItem(x.Text, x.Value, x.Value == column.Target) { Group = x.Group })"></select>
+                                </td>
+                                <td>
+                                    <div class="import-option js-import-option" data-for="Description RootCause Resolution">
+                                        <label class="form-label small mb-0" for="@formatId">@Localize("Import.Columns.Format")</label>
+                                        <select id="@formatId" class="form-select form-select-sm js-import-format"
+                                                asp-items="@Model.AvailableFormats.Select(x => new SelectListItem(x.Text, x.Value, x.Value == (column.Format ?? "PlainText")))"></select>
+                                    </div>
+                                    <div class="import-option js-import-option" data-for="Tags">
+                                        <label class="form-label small mb-0" for="@separatorId">@Localize("Import.Columns.Separator")</label>
+                                        <input id="@separatorId" type="text" class="form-control form-control-sm js-import-separator" maxlength="3" value="@(column.Separator ?? ",")" autocomplete="off" />
+                                    </div>
+                                    <div class="import-option js-import-option" data-for="Comments">
+                                        <label class="form-label small mb-0" for="@patternId">@Localize("Import.Columns.Pattern")</label>
+                                        <select id="@patternId" class="form-select form-select-sm js-import-pattern">
+                                            <option value="" selected="@(column.Pattern != "dated")">@Localize("Import.Columns.Pattern.Plain")</option>
+                                            <option value="dated" selected="@(column.Pattern == "dated")">@Localize("Import.Columns.Pattern.Dated")</option>
+                                        </select>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <label class="form-label" for="importDateFormat">@Localize("Import.Columns.DateFormat")</label>
+                    <input id="importDateFormat" name="dateFormat" type="text" class="form-control" maxlength="40" value="@Model.DateFormat"
+                           placeholder="yyyy-MM-dd" autocomplete="off" aria-describedby="importDateFormatHint" />
+                    <div class="form-text" id="importDateFormatHint">@Localize("Import.Columns.DateFormat.Hint")</div>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="card-footer d-flex justify-content-between">
+        <form asp-action="Cancel" asp-route-id="@Model.Batch.Id" method="post" class="js-import-cancel" data-confirm="@Localize("Import.Cancel.Confirm").Text">
+            <button type="submit" class="btn btn-outline-danger"><i class="fas fa-times me-1" aria-hidden="true"></i>@Localize("Import.Cancel")</button>
+        </form>
+        <button type="submit" form="importColumnsForm" class="btn btn-primary js-import-columns-submit">@Localize("Import.Next")<i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></button>
+    </div>
+</div>
+
+@section PageScripts {
+    <script src="~/js/pages/import/import-wizard.js" asp-append-version="true"></script>
+}
